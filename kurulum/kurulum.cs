@@ -32,7 +32,7 @@ public static class Kurulum
         Kaldir();
 #else
         // test: /test <klasör>  → yalnızca dosyaları açar (kısayol ve kayıt yok)
-        if (args.Length == 2 && args[0] == "/test") { Ac(args[1], null); return; }
+        if (args.Length == 2 && args[0] == "/test") { try { Ac(args[1], null); File.WriteAllText(Path.Combine(args[1], "test-sonuc.txt"), "OK"); } catch (Exception e) { File.WriteAllText(Path.Combine(Path.GetTempPath(), "raha-test-hata.txt"), e.ToString()); } return; }
         Application.Run(new Pencere());
 #endif
     }
@@ -67,7 +67,7 @@ public static class Kurulum
             {
                 string yol = Path.GetFullPath(Path.Combine(dir, e.FullName));
                 if (!yol.StartsWith(kok, StringComparison.OrdinalIgnoreCase)) continue; // paket dışına yazma
-                if (e.FullName.EndsWith("/")) Directory.CreateDirectory(yol);
+                if (e.Name.Length == 0) Directory.CreateDirectory(yol); // klasör kaydı ("a/" ya da .NET Framework'ün yazdığı "a\\")
                 else { Directory.CreateDirectory(Path.GetDirectoryName(yol)); e.ExtractToFile(yol, true); }
                 if (ilerleme != null) ilerleme(++n * 100 / top);
             }
