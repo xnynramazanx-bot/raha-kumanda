@@ -388,9 +388,15 @@
   <form class="sheet" id="pinForm">
     <img src="logo.png" alt="RAHA Kumanda" class="sheet-logo">
     <h3>PC'ye bağlan</h3>
-    <p class="muted">PC'deki RAHA Kumanda penceresinde yazan 6 haneli PIN'i gir.</p>
-    <input id="pinInput" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off">
-    <button class="btn-gold" type="submit">Bağlan</button>
+    <p class="muted">Bilgisayarda saatin yanındaki RAHA Kumanda simgesine çift tıkla, orada yazan 6 haneli PIN'i gir.</p>
+    <!-- telefon klavyesi açılmaz (tam ekranda kutuyu kapatıyordu): kendi tuş takımımız -->
+    <input id="pinInput" inputmode="none" readonly maxlength="12" placeholder="••••••" autocomplete="off" aria-label="PIN">
+    <div class="pin-pad" id="pinPad">
+      <button type="button">1</button><button type="button">2</button><button type="button">3</button>
+      <button type="button">4</button><button type="button">5</button><button type="button">6</button>
+      <button type="button">7</button><button type="button">8</button><button type="button">9</button>
+      <button type="button" data-k="sil" aria-label="Sil">⌫</button><button type="button">0</button><button type="submit" data-k="ok" aria-label="Bağlan">✓</button>
+    </div>
     <p class="err" id="pinErr"></p>
   </form>
 </div>

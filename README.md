@@ -7,7 +7,7 @@
 <h2 align="center">⬇️ İNDİR</h2>
 
 <p align="center">
-  <a href="../../raw/main/RAHA-Kumanda-Kurulum.exe"><b>💻 Bilgisayar için indir</b></a> (RAHA-Kumanda-Kurulum.exe, 38 MB)
+  <a href="../../raw/main/RAHA-Kumanda.zip"><b>💻 Bilgisayar için indir</b></a> (RAHA-Kumanda.zip, 38 MB)
   <br><br>
   <a href="../../raw/main/android/RAHA-Kumanda.apk"><b>📱 Telefon / tablet için indir</b></a> (RAHA-Kumanda.apk)
 </p>
@@ -29,11 +29,11 @@
 
 ## Kurulum
 
-1. **Bilgisayar:** Yukarıdaki **💻 Bilgisayar için indir**'e bas, inen dosyayı aç ve **Kur**'a bas.
+1. **Bilgisayar:** **💻 Bilgisayar için indir**'e bas. ZIP'e sağ tıkla → **Tümünü ayıkla**. Açılan klasörde **RAHA Kumanda**'ya çift tıkla; ekranda PIN çıkar.
 2. **Telefon / tablet:** **📱 Telefon / tablet için indir**'e bas ve inen dosyayı kur.
-3. **Bağlan:** Aynı Wi-Fi'de uygulamayı aç, **Bağlan**'a dokun ve bilgisayarda saatin yanındaki simgede yazan **6 haneli PIN**'i gir.
+3. **Bağlan:** Aynı Wi-Fi'de uygulamayı aç, **Bağlan**'a dokun, PIN'i gir.
 
-> Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**.
+> Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**. Kaldırmak için klasördeki **RAHA Kumanda'yı Kaldır**'a çift tıkla.
 
 ## Güvenlik
 
@@ -49,7 +49,7 @@
 | `public/` | Telefonda açılan arayüz (HTML/CSS/JS) |
 | `exe/` | Tepsi uygulaması ve Windows yardımcısı (C#) |
 | `android/` | Android WebView uygulaması (Gradle'sız derleme) |
-| `kurulum/` | Windows kurulum programı |
+| `kurulum/` | Dağıtım ZIP'i ve kaldırma programı |
 
 **Gerekenler:** Windows 10/11, [Node.js](https://nodejs.org) 18+, .NET Framework 4 (Windows'ta hazır gelir).
 
@@ -58,7 +58,7 @@ node server.js            # sunucuyu başlat
 .\EXE_YAP.bat             # tepsi uygulamasını derle
 .\exe\yardimci-derle.bat  # Windows yardımcısını derle
 .\APK_YAP.bat             # Android uygulamasını derle (Android SDK araçları gerekir)
-.\KURULUM_YAP.bat         # kurulum dosyasını üret
+.\KURULUM_YAP.bat         # dağıtım ZIP'ini üret (RAHA-Kumanda.zip)
 ```
 
 - **Oyun modu FPS ölçümü** için Intel [PresentMon](https://github.com/GameTechDev/PresentMon) (MIT) gerekir; `PresentMon.exe`'yi `araclar/` klasörüne koy.

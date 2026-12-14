@@ -74,12 +74,26 @@ function toast(msg, bad) { const t = $('#toast'); t.textContent = msg; t.classLi
 
 function askPin(msg) {
   $('#pinModal').hidden = false; if (msg && msg !== 'PIN hatalı') $('#pinErr').textContent = msg;
-  setTimeout(() => $('#pinInput').focus(), 60);
 }
+// PIN tuş takımı (+ bilgisayar klavyesi). 6. rakamda kendiliğinden bağlanır.
+function pinTus(k) {
+  const i = $('#pinInput'); $('#pinErr').textContent = '';
+  if (k === 'sil') i.value = i.value.slice(0, -1);
+  else if (/^\d$/.test(k) && i.value.length < 12) i.value += k;
+  if (navigator.vibrate) try { navigator.vibrate(12); } catch {}
+  if (/^\d$/.test(k) && i.value.length === 6) $('#pinForm').requestSubmit();
+}
+$('#pinPad').addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.dataset.k === 'ok') return; pinTus(b.dataset.k || b.textContent.trim()); });
+document.addEventListener('keydown', e => {
+  if ($('#pinModal').hidden) return;
+  if (/^\d$/.test(e.key)) { e.preventDefault(); pinTus(e.key); }
+  else if (e.key === 'Backspace') { e.preventDefault(); pinTus('sil'); }
+  else if (e.key === 'Enter') { e.preventDefault(); $('#pinForm').requestSubmit(); }
+});
 $('#pinForm').addEventListener('submit', async e => {
   e.preventDefault(); pin = $('#pinInput').value.trim(); store.set('pin', pin);
   try { await refreshState(true); $('#pinModal').hidden = true; $('#pinErr').textContent = ''; toast('Bağlandı'); }
-  catch (er) { if (!$('#pinErr').textContent || er.message !== 'PIN gerekli') $('#pinErr').textContent = 'PIN yanlış ya da PC kapalı.'; }
+  catch (er) { if (!$('#pinErr').textContent || er.message !== 'PIN gerekli') $('#pinErr').textContent = 'PIN yanlış ya da PC kapalı.'; $('#pinInput').value = ''; }
 });
 
 // ================= Sekmeler + otomatik gizlenen menü =================

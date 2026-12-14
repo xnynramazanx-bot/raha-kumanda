@@ -1,48 +1,25 @@
-﻿=========================================
-  RAHA KUMANDA  ·  Sürüm 3.0 (ön sürüm)
-=========================================
+﻿RAHA KUMANDA - NASIL KURULUR?
+=============================
 
-Eski tablet ya da telefonunu bilgisayarının kumandasına ve
-akıllı masa ekranına çevirir.
+1. BİLGİSAYAR
+   "RAHA-Kumanda.zip"e sağ tıkla > "Tümünü ayıkla" > "Ayıkla".
+   Açılan klasörde "RAHA Kumanda"ya çift tıkla.
+   Ekranda 6 haneli bir PIN çıkar.
+
+2. TELEFON
+   "android" klasöründeki "RAHA-Kumanda.apk"yı telefona kur.
+
+3. BAĞLAN
+   Telefonla bilgisayar aynı Wi-Fi'de olsun.
+   Uygulamayı aç, "Bağlan"a dokun, PIN'i gir. Bitti!
 
 
-1) BİLGİSAYARA KUR
-------------------
-- "RAHA-Kumanda-Kurulum.exe" dosyasını aç, "Kur"a bas.
+SORUN OLURSA
+------------
 - Windows uyarı verirse: "Ek bilgi" > "Yine de çalıştır".
-- Güvenlik Duvarı sorarsa: "Erişime izin ver".
-- Saatin yanında RAHA Kumanda simgesi çıkar. Çift tıkla:
-  6 haneli PIN'i orada görürsün.
+- PIN'i unuttun mu? Saatin yanındaki RAHA simgesine çift tıkla.
+- Bağlanmıyor mu? İkisi aynı Wi-Fi'de mi? "Tekrar ara"ya dokun.
 
-
-2) TELEFONA / TABLETE KUR
--------------------------
-- "android" klasöründeki "RAHA-Kumanda.apk" dosyasını
-  telefona at ve kur.
-- Telefon ve bilgisayar AYNI Wi-Fi'de olsun.
-- Uygulamayı aç, "Bağlan"a dokun, PIN'i gir. Bitti!
-
-
-3) KULLANIM
------------
-Saat ........ Masa saati. Saate dokun > "Özelleştir".
-Kumanda ..... Ses, parlaklık, kısayollar, güç.
-Müzik ....... Çalan şarkı dev ekranda.
-Sahne ....... Müzikle oynayan piksel manzaralar.
-Oyun ........ FPS ve ekran kartı sıcaklığı.
-PC Ekranı ... Tablet ikinci ekran olur.
-Touchpad .... Telefon fare olur.
-Dosya ....... Telefondan PC'ye dosya gönder.
-Ayarlar ..... Kumanda ekranında sağ üstteki dişli.
-
-
-4) SORUN ÇÖZME
+KALDIRMAK İÇİN
 --------------
-- Bağlanmıyor: Simge saatin yanında mı? Aynı Wi-Fi'de misin?
-  Uygulamada "Tekrar ara"ya dokun.
-- PIN'i unuttum: Saatin yanındaki simgeye çift tıkla.
-
-
-5) KALDIRMA
------------
-Windows Ayarlar > Uygulamalar > RAHA Kumanda > Kaldır.
+Klasördeki "RAHA Kumanda'yı Kaldır"a çift tıkla.

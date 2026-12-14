@@ -10,7 +10,6 @@ android/imza-parola.txt
 # --- Derleme çıktıları (yalnızca indirilecek iki dosya depoda) ---
 *.exe
 *.apk
-!/RAHA-Kumanda-Kurulum.exe
 !/android/RAHA-Kumanda.apk
 android/build/
 exe/raha.ico
@@ -23,3 +22,5 @@ tanitim-video/
 duyuru-video/
 
 node_modules/
+*.zip
+!/RAHA-Kumanda.zip

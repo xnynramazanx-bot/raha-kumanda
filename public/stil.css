@@ -993,3 +993,13 @@ body.clk-ui .ekr-menu{opacity:0;pointer-events:none}
 .hakkinda img{height:40px;width:auto}
 .hakkinda b{display:block;font-size:16px}
 .hakkinda small{color:var(--mut);font-size:12.5px}
+
+/* PIN tuş takımı: telefon klavyesi yerine (tam ekranda klavye kutuyu kapatıyordu) */
+#pinModal{align-items:center}
+#pinModal .sheet{border-radius:20px;max-width:380px;margin:12px}
+.pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pin-pad button{height:58px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:600 24px/1 inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.pin-pad button:active{transform:scale(.96);background:var(--line)}
+.pin-pad button[data-k=ok]{background:var(--gold);border-color:var(--gold);color:#1c1e22}
+#pinInput{caret-color:transparent;cursor:default}
+@media (max-height:560px){#pinModal .sheet-logo,#pinModal .muted{display:none}.pin-pad button{height:44px;font-size:20px}#pinModal .sheet{gap:8px;padding-top:14px;padding-bottom:14px}}
