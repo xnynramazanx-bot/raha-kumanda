@@ -1,15 +1,15 @@
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;background:#000;color:#fff;overflow:hidden;font-family:"Segoe UI",Roboto,system-ui,sans-serif;user-select:none;-webkit-user-select:none}
-#box{position:fixed;inset:0;background:#000;overflow:hidden}
+#box{position:fixed;top:0;right:0;bottom:0;left:0;background:#000;overflow:hidden}
 /* oynatıcı küçük boyutta açılır ve büyütülür: YouTube düşük çözünürlük seçer, eski tablet videoyu takılmadan çözer */
 #box iframe{position:absolute;left:50%;top:50%;border:0;display:block;background:#000;transform-origin:center}
 /* dokunmaları yakalayan şeffaf katman: YouTube'un kendi yazıları ve düğmeleri çıkmaz */
-#tap{position:fixed;inset:0;z-index:2}
-#wait{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;font-size:16px;color:#bbb;transition:opacity .4s}
+#tap{position:fixed;top:0;right:0;bottom:0;left:0;z-index:2}
+#wait{position:fixed;top:0;right:0;bottom:0;left:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;font-size:16px;color:#bbb;transition:opacity .4s}
 #wait.off{opacity:0;pointer-events:none}
 #wait i{width:44px;height:44px;border-radius:50%;border:3px solid #333;border-top-color:#EEB92B;animation:sp 0.8s linear infinite}
 @keyframes sp{to{transform:rotate(360deg)}}
-#ui{position:fixed;inset:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
+#ui{position:fixed;top:0;right:0;bottom:0;left:0;z-index:4;pointer-events:none;opacity:0;transition:opacity .3s}
 #ui.on{opacity:1}
 #ui.on button,#ui.on #bar{pointer-events:auto}
 .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(12px,env(safe-area-inset-top)) 16px 40px;background:linear-gradient(rgba(0,0,0,.75),transparent)}

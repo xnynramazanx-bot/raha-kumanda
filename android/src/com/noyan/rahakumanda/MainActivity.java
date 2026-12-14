@@ -83,8 +83,10 @@ public class MainActivity extends Activity {
         super.onCreate(b);
         prefs = getSharedPreferences("raha", MODE_PRIVATE);
         int bg = Color.parseColor("#1c1e22");
-        getWindow().setStatusBarColor(bg);
-        getWindow().setNavigationBarColor(bg);
+        if (Build.VERSION.SDK_INT >= 21) { // Android 4.4'te bu çağrılar yok
+            getWindow().setStatusBarColor(bg);
+            getWindow().setNavigationBarColor(bg);
+        }
         getWindow().getDecorView().setBackgroundColor(bg);
 
         root = new FrameLayout(this);
@@ -519,6 +521,19 @@ public class MainActivity extends Activity {
         }
     }
 
+    private void chromeAc(String u) {
+        if (u == null || !(u.startsWith("https://") || u.startsWith("http://"))) return;
+        String host = Uri.parse(u).getHost();
+        if (host == null || !isPrivate(host)) return; // yalnızca ev ağındaki PC
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(u)).setPackage("com.android.chrome").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); return; } catch (android.content.ActivityNotFoundException ignored) { }
+        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=com.android.chrome")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+        catch (android.content.ActivityNotFoundException e) {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=com.android.chrome")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+            catch (android.content.ActivityNotFoundException ignored) { }
+        }
+    }
+
     // ---------- sayfadan çağrılan köprü ----------
     private class Bridge {
         /** PC'deki videoyu tablette açmak için: adresi YouTube uygulamasında ya da tarayıcıda açar. */
@@ -539,6 +554,10 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void changeServer() { ui.post(() -> showSetup("")); }
+
+        /** Eski WebView'lı cihazlar (Android 4.4) için: arayüzü Chrome'da aç; Chrome yoksa Play Store'u aç. */
+        @JavascriptInterface
+        public void openInChrome(String u) { ui.post(() -> chromeAc(u)); }
 
         /** Müzik kısayolundan sonra telefonda önceki ekrana dön. */
         @JavascriptInterface
@@ -668,7 +687,28 @@ public class MainActivity extends Activity {
         ui.post(() -> web.evaluateJavascript(js, null));
     }
 
+    /** Android 4.4 için: ağ arayüzlerinden yerel IPv4 adresini bul. */
+    private static String eskiYerelOnek() {
+        try {
+            java.util.Enumeration<java.net.NetworkInterface> e = java.net.NetworkInterface.getNetworkInterfaces();
+            while (e != null && e.hasMoreElements()) {
+                java.net.NetworkInterface ni = e.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                java.util.Enumeration<java.net.InetAddress> a = ni.getInetAddresses();
+                while (a.hasMoreElements()) {
+                    java.net.InetAddress x = a.nextElement();
+                    if (x instanceof Inet4Address) {
+                        String ip = x.getHostAddress();
+                        if (isPrivate(ip)) return ip.substring(0, ip.lastIndexOf('.') + 1);
+                    }
+                }
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
     private String localPrefix() {
+        if (Build.VERSION.SDK_INT < 21) return eskiYerelOnek(); // Android 4.4: Network API yok
         ConnectivityManager cm = (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
         if (cm == null) return null;
         // getActiveNetwork Android 6'da geldi; daha eskide tüm ağlara bakılır
@@ -697,7 +737,7 @@ public class MainActivity extends Activity {
                 public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
             }}, null);
             HttpsURLConnection c = (HttpsURLConnection) new URL("https://" + ip + ":" + port + "/ping").openConnection();
-            c.setSSLSocketFactory(ctx.getSocketFactory());
+            c.setSSLSocketFactory(Tls.wrap(ctx.getSocketFactory()));
             c.setHostnameVerifier((h, s) -> true);
             c.setConnectTimeout(timeout);
             c.setReadTimeout(timeout);

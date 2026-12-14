@@ -54,7 +54,7 @@ final class Net {
                 }
                 public X509Certificate[] getAcceptedIssuers() { return new X509Certificate[0]; }
             }}, null);
-            ((HttpsURLConnection) c).setSSLSocketFactory(tls.getSocketFactory());
+            ((HttpsURLConnection) c).setSSLSocketFactory(Tls.wrap(tls.getSocketFactory()));
             ((HttpsURLConnection) c).setHostnameVerifier((h, s) -> h.equals(host));
         }
         c.setConnectTimeout(4000);

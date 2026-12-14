@@ -6,56 +6,59 @@
 <title>RAHA Kumanda · Bağlan</title>
 <script src="uyum.js"></script>
 <style>
-:root{--gold:#EEB92B;--gold-d:#d9a514;--ink:#1d1f23;--bg:#1c1e22;--card:#26292e;--card2:#2e3238;--line:#383c43;--t:#f2f3f5;--mut:#9aa0a8;--ok:#34d399;--err:#ff7a6b}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;font-family:"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--t);background:var(--bg);overflow:hidden}
-body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(ellipse 50% 40% at 50% 22%,rgba(238,185,43,.16),rgba(238,185,43,0) 70%);pointer-events:none}
-.wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;overflow-y:auto}
-.brand{display:flex;flex-direction:column;align-items:center;gap:6px}
-.brand img{width:min(46vw,190px);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
-.side{width:100%;display:flex;flex-direction:column;gap:12px}
+html,body{margin:0;height:100%;font-family:"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;color:#f2f3f5;background:#1c1e22;overflow:hidden}
+body::before{content:"";position:fixed;top:-20%;right:-20%;bottom:-20%;left:-20%;background:radial-gradient(ellipse 50% 40% at 50% 22%,rgba(238,185,43,.16),rgba(238,185,43,0) 70%);pointer-events:none}
+.wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 20px 24px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;overflow-y:auto}
+.brand{display:flex;flex-direction:column;align-items:center}
+.brand img{width:190px;max-width:46vw;width:min(46vw,190px);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
+.side{width:100%;display:flex;flex-direction:column}
 h1{margin:0;font-size:21px;font-weight:700;text-align:center}
-.st{margin:0;color:var(--mut);text-align:center;font-size:14.5px;line-height:1.5;min-height:22px}
+.st{margin:0;color:#9aa0a8;text-align:center;font-size:14.5px;line-height:1.5;min-height:22px}
 .msg{margin:0;color:#ffd2cc;background:rgba(255,122,107,.12);border:1px solid rgba(255,122,107,.35);border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45}
 /* radar */
 .radar{position:relative;width:86px;height:86px;margin:2px auto 4px}
-.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:dalga 2.4s ease-out infinite}
+.radar i{position:absolute;top:0;right:0;bottom:0;left:0;border-radius:50%;border:2px solid #EEB92B;opacity:0;animation:dalga 2.4s ease-out infinite}
 .radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
-.radar b{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px rgba(238,185,43,.7)}
-.radar.dur i{animation:none}.radar.dur b{background:var(--mut);box-shadow:none}
+.radar b{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:#EEB92B;box-shadow:0 0 18px rgba(238,185,43,.7)}
+.radar.dur i{animation:none}.radar.dur b{background:#9aa0a8;box-shadow:none}
 @keyframes dalga{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
-.list{display:flex;flex-direction:column;gap:8px}
-.pc{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit;text-align:left;animation:gir .35s both}
-.pc .ic{width:42px;height:42px;border-radius:12px;background:rgba(238,185,43,.14);display:grid;place-items:center;flex:none}
-.pc .ic svg{width:24px;height:24px;stroke:var(--gold)}
+.list{display:flex;flex-direction:column}
+.pc{display:flex;align-items:center;width:100%;padding:14px 16px;border-radius:16px;border:1px solid #383c43;background:#26292e;color:#f2f3f5;font:inherit;text-align:left;animation:gir .35s both}
+.pc .ic{width:42px;height:42px;border-radius:12px;background:rgba(238,185,43,.14);display:flex;align-items:center;justify-content:center;flex:none}
+.pc .ic svg{width:24px;height:24px;stroke:#EEB92B}
 .pc span{flex:1;min-width:0;display:flex;flex-direction:column}
 .pc b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pc small{color:var(--mut);font-size:12.5px;margin-top:2px}
-.pc em{font-style:normal;font-weight:700;font-size:14px;color:var(--ink);background:var(--gold);border-radius:20px;padding:7px 14px}
-.pc:active{background:var(--card2)}
+.pc small{color:#9aa0a8;font-size:12.5px;margin-top:2px}
+.pc em{font-style:normal;font-weight:700;font-size:14px;color:#1d1f23;background:#EEB92B;border-radius:20px;padding:7px 14px}
+.pc:active{background:#2e3238}
 @keyframes gir{from{opacity:0;transform:translateY(8px)}}
-.yardim{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
-.adim{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
-.adim b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:13px;display:grid;place-items:center}
-.btns{display:flex;gap:8px}
-button.ana{flex:1;padding:14px;border-radius:14px;border:0;background:var(--gold);color:var(--ink);font:inherit;font-weight:700;font-size:15px}
-button.ana:active{background:var(--gold-d)}
-button.cizgi{flex:1;padding:13px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--t);font:inherit;font-size:14px}
-details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 16px}
-summary{list-style:none;padding:14px 0;font-size:14px;color:var(--mut);display:flex;justify-content:space-between}
+.yardim{background:#26292e;border:1px solid #383c43;border-radius:16px;padding:14px 16px;display:flex;flex-direction:column}
+.adim{display:flex;align-items:flex-start;font-size:14px;line-height:1.45}
+.adim b{flex:none;width:24px;height:24px;border-radius:50%;background:#EEB92B;color:#1d1f23;font-size:13px;display:flex;align-items:center;justify-content:center}
+.btns{display:flex}
+button.ana{flex:1;padding:14px;border-radius:14px;border:0;background:#EEB92B;color:#1d1f23;font:inherit;font-weight:700;font-size:15px}
+button.ana:active{background:#d9a514}
+button.cizgi{flex:1;padding:13px;border-radius:14px;border:1px solid #383c43;background:transparent;color:#f2f3f5;font:inherit;font-size:14px}
+details{background:#26292e;border:1px solid #383c43;border-radius:16px;padding:0 16px}
+summary{list-style:none;padding:14px 0;font-size:14px;color:#9aa0a8;display:flex;justify-content:space-between}
 summary::-webkit-details-marker{display:none}
 summary::after{content:"›";transform:rotate(90deg);font-size:18px;line-height:1}
 details[open] summary::after{transform:rotate(-90deg)}
-form{display:flex;gap:8px;padding-bottom:14px}
-input{flex:1;min-width:0;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--t);font:inherit;font-size:16px;outline:none}
-input:focus{border-color:var(--gold)}
-form button{padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:var(--ink);font:inherit;font-weight:700}
+form{display:flex;padding-bottom:14px}
+input{flex:1;min-width:0;padding:13px 14px;border-radius:12px;border:1px solid #383c43;background:#1c1e22;color:#f2f3f5;font:inherit;font-size:16px;outline:none}
+input:focus{border-color:#EEB92B}
+form button{padding:0 18px;border-radius:12px;border:0;background:#EEB92B;color:#1d1f23;font:inherit;font-weight:700}
 .alt{color:#6f757d;font-size:11.5px;text-align:center;margin:0}
 [hidden]{display:none!important}
+.wrap>*+*{margin-top:22px}.brand>*+*{margin-top:6px}.side>*+*{margin-top:12px}.list>*+*{margin-top:8px}
+.pc>*+*{margin-left:14px}.yardim>*+*{margin-top:10px}.adim>*+*{margin-left:12px}.btns>*+*{margin-left:8px}form>*+*{margin-left:8px}
+.side>[hidden]+*{margin-top:12px}
 @media (orientation:landscape) and (min-width:600px){
-  .wrap{flex-direction:row;max-width:900px;gap:48px}
+  .wrap{flex-direction:row;max-width:900px}
+  .wrap>*+*{margin-top:0;margin-left:48px}
   .brand{flex:0 0 36%}
-  .brand img{width:min(30vw,240px)}
+  .brand img{width:240px;max-width:30vw;width:min(30vw,240px)}
   .side{flex:1;max-width:440px}
 }
 @media (orientation:landscape) and (max-height:480px){.wrap{justify-content:flex-start}.radar{width:60px;height:60px}}
@@ -87,17 +90,17 @@ form button{padding:0 18px;border-radius:12px;border:0;background:var(--gold);co
   </div>
 </div>
 <script>
-const $ = s => document.querySelector(s);
-const APP = window.RahaApp || null;
+var $ = function (s) { return document.querySelector(s); };
+var APP = window.RahaApp || null;
 // Hash biçimleri:  c:  = kayıtlı PC'ye bağlanılıyor   a:eskiIP|mesaj = bağlantı koptu, aynı PC aranır   başka metin = uyarı
-const raw = decodeURIComponent(location.hash.slice(1) || '');
-let mod = raw.startsWith('c:') ? 'baglan' : raw.startsWith('a:') ? 'otomatik' : 'kur';
-const mesaj = mod === 'otomatik' ? raw.slice(raw.indexOf('|') + 1) : mod === 'kur' ? raw : '';
-let retry = 0, aramaZaman = null;
-try { $('#surum').textContent = 'RAHA Kumanda ' + (APP.appVersion ? 'v' + APP.appVersion() : ''); } catch {}
-try { const s = APP.savedServer(); if (s) $('#ip').value = s.replace(/^https?:\/\//, '').replace(':8443', ''); } catch {}
-function goster(el, on) { $(el).hidden = !on; }
-function durum(baslik, st, radarAcik) { $('#baslik').textContent = baslik; $('#st').textContent = st; $('#radar').hidden = !radarAcik; }
+var raw = decodeURIComponent(location.hash.slice(1) || '');
+var mod = raw.indexOf('c:') === 0 ? 'baglan' : raw.indexOf('a:') === 0 ? 'otomatik' : 'kur';
+var mesaj = mod === 'otomatik' ? raw.slice(raw.indexOf('|') + 1) : mod === 'kur' ? raw : '';
+var retry = 0, aramaZaman = null;
+try { $('#surum').textContent = 'RAHA Kumanda ' + (APP.appVersion ? 'v' + APP.appVersion() : ''); } catch (e) {}
+try { var kayitli = APP.savedServer(); if (kayitli) $('#ip').value = kayitli.replace(/^https?:\/\//, '').replace(':8443', ''); } catch (e) {}
+function goster(el, on) { if (on) $(el).removeAttribute('hidden'); else $(el).setAttribute('hidden', ''); }
+function durum(baslik, st, radarAcik) { $('#baslik').textContent = baslik; $('#st').textContent = st; goster('#radar', radarAcik); }
 function uyar(m) { $('#msg').textContent = m; goster('#msg', !!m); }
 if (mesaj) uyar(mesaj);
 
@@ -105,9 +108,9 @@ if (mesaj) uyar(mesaj);
 function baglan() {
   durum('Bağlanılıyor…', 'Bilgisayarına ulaşılıyor', true);
   goster('#btns', false); goster('#yardim', false); $('#list').innerHTML = '';
-  try { APP.probe(); } catch { scan(); }
+  try { APP.probe(); } catch (e) { scan(); }
 }
-window.onProbe = ok => {
+window.onProbe = function (ok) {
   if (ok) { durum('Bağlanılıyor…', 'Bilgisayar bulundu, açılıyor', true); APP.openSaved(); return; }
   mod = 'otomatik';
   uyar('');
@@ -119,10 +122,17 @@ function scan(st) {
   clearTimeout(aramaZaman);
   durum('Bilgisayarına bağlan', st || 'Aynı Wi-Fi\'deki bilgisayar aranıyor…', true);
   goster('#btns', false); goster('#yardim', false); $('#list').innerHTML = '';
-  try { APP.scan(); } catch { durum('Bilgisayarına bağlan', 'Arama kullanılamıyor, adresi elle gir.', false); $('#elle').open = true; }
+  try { APP.scan(); } catch (e) { durum('Bilgisayarına bağlan', 'Arama kullanılamıyor, adresi elle gir.', false); $('#elle').setAttribute('open', ''); }
 }
-const PC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
-window.onScan = list => {
+var PC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+function pcDugmesi(pc) {
+  var b = document.createElement('button'); b.className = 'pc';
+  b.innerHTML = '<div class="ic">' + PC_SVG + '</div><span><b></b><small></small></span><em>Bağlan</em>';
+  b.querySelector('b').textContent = pc.host; b.querySelector('small').textContent = pc.ip;
+  b.onclick = function () { go(pc.ip, false); };
+  $('#list').appendChild(b);
+}
+window.onScan = function (list) {
   goster('#btns', true);
   goster('#baska', false);
   if (!list.length) {
@@ -132,24 +142,19 @@ window.onScan = list => {
     return;
   }
   durum(list.length === 1 ? 'Bilgisayarın bulundu' : 'Bilgisayar seç', list.length === 1 ? 'Bağlanmak için dokun' : 'Bağlanmak istediğine dokun', false);
-  for (const pc of list) {
-    const b = document.createElement('button'); b.className = 'pc';
-    b.innerHTML = '<div class="ic">' + PC_SVG + '</div><span><b></b><small></small></span><em>Bağlan</em>';
-    b.querySelector('b').textContent = pc.host; b.querySelector('small').textContent = pc.ip;
-    b.onclick = () => go(pc.ip, false); $('#list').appendChild(b);
-  }
+  for (var i = 0; i < list.length; i++) pcDugmesi(list[i]);
   // koptuktan sonra tek PC bulunduysa (adresi değişmiş de olsa) kendiliğinden bağlan
   if (list.length === 1 && (mod === 'otomatik' || (mod === 'kur' && !mesaj))) go(list[0].ip, mod === 'otomatik');
 };
 function go(ip, oto) {
   clearTimeout(aramaZaman);
   durum('Bağlanılıyor…', ip, true);
-  const err = oto && APP.reconnect ? APP.reconnect(ip) : APP.connect(ip);
+  var err = oto && APP.reconnect ? APP.reconnect(ip) : APP.connect(ip);
   if (err) { uyar(err); durum('Bilgisayarına bağlan', '', false); goster('#btns', true); }
 }
-$('#f').onsubmit = e => { e.preventDefault(); const v = $('#ip').value.trim(); if (v) go(v, false); };
-$('#again').onclick = () => { retry = 0; uyar(''); scan(); };
-$('#baska').onclick = () => { mod = 'kur'; scan(); };
+$('#f').onsubmit = function (e) { e.preventDefault(); var v = $('#ip').value.replace(/^\s+|\s+$/g, ''); if (v) go(v, false); };
+$('#again').onclick = function () { retry = 0; uyar(''); scan(); };
+$('#baska').onclick = function () { mod = 'kur'; scan(); };
 if (mod === 'baglan') baglan(); else scan();
 </script>
 </body>

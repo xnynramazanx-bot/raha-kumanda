@@ -28,7 +28,7 @@ Resize "$root\ikon\ikon-on.png" "$b\res\mipmap-xxxhdpi\ic_launcher_fg.png" 432
 
 Write-Host '2/6 Kaynaklar derleniyor (aapt2)...'
 Run "$bt\aapt2.exe" compile --dir "$b\res" -o "$b\res.zip"
-Run "$bt\aapt2.exe" link -o "$b\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" -A "$b\assets" --java "$b\gen" --min-sdk-version 21 --target-sdk-version 34 "$b\res.zip"
+Run "$bt\aapt2.exe" link -o "$b\base.apk" -I $jar --manifest "$root\AndroidManifest.xml" -A "$b\assets" --java "$b\gen" --min-sdk-version 19 --target-sdk-version 34 "$b\res.zip"
 
 Write-Host '3/6 Java derleniyor...'
 $srcs = Get-ChildItem "$root\src", "$b\gen" -Recurse -Filter *.java | ForEach-Object FullName
@@ -36,7 +36,7 @@ Run "$env:JAVA_HOME\bin\javac.exe" -nowarn -encoding UTF-8 -source 11 -target 11
 
 Write-Host '4/6 DEX oluşturuluyor (d8)...'
 $classes = Get-ChildItem "$b\obj" -Recurse -Filter *.class | ForEach-Object FullName
-Run "$bt\d8.bat" --release --min-api 21 --lib $jar --output "$b\dex" @classes
+Run "$bt\d8.bat" --release --min-api 19 --lib $jar --output "$b\dex" @classes
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip = [System.IO.Compression.ZipFile]::Open("$b\base.apk", 'Update')
 [System.IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, "$b\dex\classes.dex", 'classes.dex') | Out-Null
