@@ -8,7 +8,10 @@ akıllı masa ekranına çevirir.
 
 1) BİLGİSAYARA KURULUM
 ----------------------
-- "RAHA-Kumanda-Kurulum.exe" dosyasını çalıştır, "Kur"a bas.
+- "RAHA-Kumanda-Kurulum.exe" dosyasını indir:
+  github.com/xnynramazanx-bot/raha-kumanda/releases
+  (sayfada en yeni sürümün altındaki "Assets" kısmında).
+- İndirdiğin dosyayı çalıştır, "Kur"a bas.
 - Windows "bilgisayarınız korundu" derse: "Ek bilgi" > "Yine de çalıştır".
 - İlk açılışta Windows Güvenlik Duvarı izin sorarsa
   "Özel ağlar" işaretli olarak "Erişime izin ver"e bas.
@@ -18,7 +21,7 @@ akıllı masa ekranına çevirir.
 
 2) TELEFON / TABLETE KURULUM
 ----------------------------
-- Kurulum klasöründeki "RAHA-Kumanda.apk" dosyasını telefona at
+- Aynı sayfadaki "RAHA-Kumanda.apk" dosyasını telefona at
   ve kur ("Bilinmeyen kaynaklara izin ver" diye sorarsa izin ver).
 - Telefon ve bilgisayar AYNI Wi-Fi ağında olmalı.
 - Uygulamayı aç: bilgisayarını kendisi bulur, "Bağlan"a dokun.
