@@ -102,7 +102,12 @@ function akisAc(w, q, fps, m) {
       const jpg = buf.subarray(4, 4 + n); buf = buf.subarray(4 + n);
       a.last = jpg;
       for (const res of a.clients) {
-        if (res.writableLength > 600000) continue; // yavaş bağlantı: kare atla, gecikme birikmesin
+        if (res.writableLength > 600000) { // yavaş bağlantı: kare atla, gecikme birikmesin
+          if (!res.tikali) res.tikali = Date.now();
+          else if (Date.now() - res.tikali > 15000) { try { res.destroy(); } catch {} } // 15 sn hiç okumadı: cihaz uyudu/koptu
+          continue;
+        }
+        res.tikali = 0;
         res.write(`--kare\r\nContent-Type: image/jpeg\r\nContent-Length: ${n}\r\n\r\n`); res.write(jpg); res.write('\r\n');
       }
     }
@@ -121,12 +126,15 @@ process.on('exit', () => { for (const a of akislar.values()) try { a.p.kill(); }
 // ---------- Tablet ikinci ekranı: yayın başlayınca Windows ekranı genişletir, bitince yalnızca PC ekranına döner ----------
 // (pencereler kapalı sanal ekranda kalmasın). Başka bir monitör de takılıysa (3+ ekran) hiçbir şeye dokunulmaz.
 const ikinci = { t: null, acik: false };
+const IKINCI_IZ = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RAHA Kumanda', 'ikinci-ekran-acik');
+function ikinciIz(acik) { try { if (acik) { fs.mkdirSync(path.dirname(IKINCI_IZ), { recursive: true }); fs.writeFileSync(IKINCI_IZ, '1'); } else fs.rmSync(IKINCI_IZ, { force: true }); } catch {} }
 const ekranListe = async () => JSON.parse((await execOut(HELPER_EXE, ['ekranlar'])) || '[]');
 async function ikinciAc() {
   clearTimeout(ikinci.t); ikinci.t = null;
   let l = await ekranListe();
   if (l.length < 2) {
     execFile('DisplaySwitch.exe', ['/extend'], { windowsHide: true }, () => {});
+    ikinciIz(true);
     for (let i = 0; i < 12 && l.length < 2; i++) { await new Promise(r => setTimeout(r, 400)); l = await ekranListe(); }
   }
   ikinci.acik = l.length === 2;
@@ -139,10 +147,16 @@ function ikinciKapatSonra() {
     ikinci.t = null;
     if ([...akislar.keys()].some(k => +k.split('|')[3] >= 1)) return; // hâlâ izleyen var
     const l = await ekranListe();
-    if (l.length === 2) execFile('DisplaySwitch.exe', ['/internal'], { windowsHide: true }, () => {});
-    ikinci.acik = false;
+    if (l.length === 2 && fs.existsSync(IKINCI_IZ)) execFile('DisplaySwitch.exe', ['/internal'], { windowsHide: true }, () => {});
+    ikinci.acik = false; ikinciIz(false);
   }, 15000); // kısa kopmalarda (kalite değiştirme, Wi-Fi) ekran kapanıp açılmasın
 }
+// tablet "PC Ekranı"ndan çıkınca: o cihazın yayınlarını hemen kes (ikinci ekran 15 sn sonra kapanır)
+function akisBirakCihaz(ip) {
+  for (const a of akislar.values()) for (const res of [...a.clients]) if (res.socket && res.socket.remoteAddress === ip) try { res.destroy(); } catch {}
+}
+// RAHA kapanırken açık kalmış ikinci ekran: yeniden açılınca kapatılır
+if (fs.existsSync(IKINCI_IZ)) setTimeout(ikinciKapatSonra, 5000);
 
 // ---------- Pil (laptop): 20 sn'de bir okunur ----------
 let pil = { at: 0, v: null, busy: false };
@@ -156,7 +170,15 @@ function pilInfo() {
 
 // ---------- PC'den telefona dosya: masaüstü penceresine bırakılan dosyalar 24 saat burada bekler ----------
 const GIDEN_DIR = path.join(os.tmpdir(), 'raha-giden');
-const giden = { n: 0, list: [] }; // { id, ad, boyut, at, file }
+const giden = { n: 0, list: [] }; // { id, ad, boyut, at, file, hedef: [ip] | null, alan: Set<ip> }
+// RAHA açık telefon/tabletler: her 4 sn'de bir /api/gelen'e sorar; masaüstü penceresi bunları hedef olarak gösterir
+const cihazlar = new Map(); // ip -> { ad, al, at }
+const yerelIp = ip => /^(::1|127\.|::ffff:127\.)/.test(String(ip));
+function cihazAd(ip) {
+  const c = cihazlar.get(ip); if (!c) return 'Cihaz';
+  const ayni = [...cihazlar.entries()].filter(([i, x]) => i !== ip && x.ad === c.ad && Date.now() - x.at < 12000).length;
+  return ayni ? `${c.ad} (${String(ip).split(/[.:]/).pop()})` : c.ad;
+}
 try { fs.rmSync(GIDEN_DIR, { recursive: true, force: true }); } catch {}
 fs.mkdirSync(GIDEN_DIR, { recursive: true });
 setInterval(() => {
@@ -886,6 +908,7 @@ async function handler(req, res) {
       if (url.pathname === '/api/pc' && req.method === 'GET') return send(res, 200, { ...(await pcInfo()), pil: pilInfo() });
       if (url.pathname === '/api/zamanlayici' && req.method === 'GET') return send(res, 200, zamanDurum());
       if (url.pathname === '/api/ekran/ikinci' && req.method === 'POST') return send(res, 200, { list: await ikinciAc() });
+      if (url.pathname === '/api/ekran/birak' && req.method === 'POST') { akisBirakCihaz(req.socket.remoteAddress); return send(res, 200, { ok: true }); }
       if (url.pathname === '/api/ekranlar' && req.method === 'GET') return send(res, 200, { list: JSON.parse((await execOut(HELPER_EXE, ['ekranlar'])) || '[]') });
       if (url.pathname === '/api/ekran/bilet' && req.method === 'GET') {
         const b = crypto.randomBytes(18).toString('hex');
@@ -902,6 +925,7 @@ async function handler(req, res) {
       if (url.pathname === '/api/giden' && req.method === 'POST') {
         // masaüstü penceresinden: dosya telefona/tablete gitmek üzere sıraya girer
         const ad = path.basename(String(url.searchParams.get('ad') || 'dosya').normalize('NFC')).replace(/[\x00-\x1f]/g, '').slice(0, 180) || 'dosya';
+        const hedef = String(url.searchParams.get('hedef') || '').split(',').filter(ip => cihazlar.has(ip)); // boş: "dosya al" açık her cihaz
         const id = ++giden.n, file = path.join(GIDEN_DIR, String(id));
         let size = 0;
         await new Promise((ok, fail) => {
@@ -910,18 +934,29 @@ async function handler(req, res) {
           req.on('aborted', () => { out.destroy(); fail(new Error('Yarıda kaldı')); });
           out.on('error', fail); out.on('finish', ok); req.pipe(out);
         }).catch(e => { try { fs.unlinkSync(file); } catch {} throw e; });
-        giden.list.push({ id, ad, boyut: size, at: Date.now(), file });
+        giden.list.push({ id, ad, boyut: size, at: Date.now(), file, hedef: hedef.length ? hedef : null, alan: new Set() });
         console.log(`[Dosya] ${ad} (${(size / 1048576).toFixed(1)} MB) telefona gönderilmek üzere hazır.`);
         return send(res, 200, { ok: true, id });
       }
       if (url.pathname === '/api/gelen' && req.method === 'GET') {
-        const since = parseInt(url.searchParams.get('since'), 10);
-        return send(res, 200, { son: giden.n, list: Number.isFinite(since) ? giden.list.filter(g => g.id > since).map(({ id, ad, boyut, at }) => ({ id, ad, boyut, yas: Date.now() - at })) : [] });
+        const since = parseInt(url.searchParams.get('since'), 10), ip = req.socket.remoteAddress, al = url.searchParams.get('al') !== '0';
+        if (url.searchParams.has('ad') && !yerelIp(ip)) cihazlar.set(ip, { ad: String(url.searchParams.get('ad')).replace(/[\x00-\x1f<>]/g, '').slice(0, 40) || 'Cihaz', al, at: Date.now() });
+        const bana = g => g.hedef ? g.hedef.includes(ip) : al; // seçilerek gönderilen her zaman, "Tümü" yalnızca dosya alan cihazlara
+        return send(res, 200, { son: giden.n, list: Number.isFinite(since) ? giden.list.filter(g => g.id > since && bana(g)).map(({ id, ad, boyut, at }) => ({ id, ad, boyut, yas: Date.now() - at })) : [] });
+      }
+      if (url.pathname === '/api/cihazlar' && req.method === 'GET') {
+        return send(res, 200, { list: [...cihazlar.entries()].filter(([, c]) => Date.now() - c.at < 12000).map(([ip, c]) => ({ ip, ad: cihazAd(ip), al: c.al })) });
+      }
+      if (url.pathname === '/api/giden/durum' && req.method === 'GET') {
+        const g = giden.list.find(x => x.id === parseInt(url.searchParams.get('id'), 10));
+        if (!g) return send(res, 404, { error: 'Dosya artık yok' });
+        return send(res, 200, { alan: [...g.alan].map(cihazAd), hedef: (g.hedef || []).map(cihazAd) });
       }
       if (url.pathname === '/api/gelen/dosya' && req.method === 'GET') {
         const g = giden.list.find(x => x.id === parseInt(url.searchParams.get('id'), 10));
         if (!g || !fs.existsSync(g.file)) return send(res, 404, { error: 'Dosya artık yok' });
         res.writeHead(200, { 'Content-Type': 'application/octet-stream', 'Content-Length': g.boyut, 'Cache-Control': 'no-store', 'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(g.ad)}` });
+        const ip = req.socket.remoteAddress; res.on('finish', () => g.alan.add(ip)); // indi: masaüstü penceresi "✓ indi" gösterir
         return fs.createReadStream(g.file).pipe(res);
       }
       if (url.pathname === '/api/birak' && req.method === 'POST') { birakAc(); return send(res, 200, { ok: true }); }

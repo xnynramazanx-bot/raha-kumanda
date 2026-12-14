@@ -1793,10 +1793,14 @@ async function ekrTick() {
   EKR.busy = false;
   if (EKR.on && !EKR.pause) EKR.t = setTimeout(ekrTick, Math.max(60, 1000 / EKR.fps - (Date.now() - t0)));
 }
-function ekrStop() { EKR.gen++; clearTimeout(EKR.t); const img = $('#ekrImg'); img.onload = img.onerror = null; img.removeAttribute('src'); if (EKR.url) { URL.revokeObjectURL(EKR.url); EKR.url = ''; } }
+const BOS_RESIM = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+function ekrStop() { EKR.gen++; clearTimeout(EKR.t); const img = $('#ekrImg'); img.onload = img.onerror = null; img.src = BOS_RESIM; img.removeAttribute('src'); if (EKR.url) { URL.revokeObjectURL(EKR.url); EKR.url = ''; } }
 function ekrStart() { ekrStop(); if (!EKR.on || EKR.pause || document.hidden || !pin) return; if (EKR.mod === 'akis') ekrAkis(); else ekrTick(); }
 // sekmeye girince yayın açılmaz: "Ekranı başlat"a basınca başlar, sekmeden çıkınca kapanır
+// PC'ye "bu cihaz artık izlemiyor" de: yayın hemen kesilir, ikinci ekran 15 sn sonra kapanır
+function ekrBirak() { if (pin) api('ekran/birak', {}).catch(() => {}); }
 function ekrRun(on) {
+  if (EKR.on && !on && !EKR.pause) ekrBirak();
   EKR.on = on; EKR.pause = true; ekrStop(); ekrSeg();
   $('#ekrBasla').hidden = !on; $('#ekrWait').hidden = true;
   if (on && pin) api('ekranlar').then(d => {
@@ -1819,7 +1823,7 @@ $('#ekrGo').addEventListener('click', async e => {
 });
 $('#ekrHiz').addEventListener('click', e => { const b = e.target.closest('[data-fps]'); if (!b) return; e.stopPropagation(); EKR.fps = +b.dataset.fps; store.set('ekrFps', EKR.fps); ekrSeg(); ekrStart(); poke(); });
 $('#ekrQ').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (!b) return; e.stopPropagation(); EKR.w = +b.dataset.w; store.set('ekrW', EKR.w); ekrSeg(); ekrStart(); poke(); });
-$('#ekrPP').addEventListener('click', e => { e.stopPropagation(); EKR.pause = !EKR.pause; ekrSeg(); if (EKR.pause) { ekrStop(); $('#ekrBasla').hidden = false; } else ekrStart(); poke(); });
+$('#ekrPP').addEventListener('click', e => { e.stopPropagation(); EKR.pause = !EKR.pause; ekrSeg(); if (EKR.pause) { ekrStop(); ekrBirak(); $('#ekrBasla').hidden = false; } else ekrStart(); poke(); });
 // ---- Dokunarak kontrol: dokun = tık, basılı tut = sağ tık, sürükle = basılı sürükleme ----
 const DK = { on: store.get('ekrDokun', true), p: null, t: null, busy: false, next: null, at: 0 };
 const imlec = document.createElement('i'); imlec.className = 'ekr-imlec'; $('#v-ekran').appendChild(imlec);
@@ -1867,7 +1871,7 @@ vEkr.style.touchAction = 'none';
 $('#ekrMenu').addEventListener('click', e => { e.stopPropagation(); DK.at = Date.now(); poke(); });
 $('#v-ekran').addEventListener('click', () => { if (Date.now() - DK.at < 400) return; if (document.body.classList.contains('clk-ui')) { clearTimeout(idleT); document.body.classList.add('immersive'); document.body.classList.remove('clk-ui'); } else poke(); });
 // uygulama arka plana geçince yayın kapanır (PC boşuna kare üretmesin)
-document.addEventListener('visibilitychange', () => { if (!EKR.on) return; if (document.hidden) ekrStop(); else ekrStart(); });
+document.addEventListener('visibilitychange', () => { if (!EKR.on) return; if (document.hidden) { ekrStop(); if (!EKR.pause) ekrBirak(); } else ekrStart(); });
 
 // ================= PC'YE GÖNDER: yazı/link/fotoğraf PC'nin panosuna =================
 async function gndSend() {
@@ -1962,20 +1966,40 @@ const GLN = { son: store.get('gelenSon', -1), busy: false, wait: new Map() };
 const dosyaAl = () => store.get('dosyaAl', Math.min(screen.width, screen.height) < 600);
 $('#optDosyaAl').checked = dosyaAl();
 $('#optDosyaAl').addEventListener('change', e => { store.set('dosyaAl', e.target.checked); if (e.target.checked) { GLN.son = -1; gelenPoll(); } });
-async function gelenPoll() {
-  if (!APP || !APP.dosyaIndir || !pin || GLN.busy || !dosyaAl()) return;
-  GLN.busy = true;
+// PC'deki pencerede görünen ad: "Tablet · 9026X"
+function cihazAdi() {
+  const ua = navigator.userAgent, m = ua.match(/Android [\d.]+;(?: [a-z]{2}[-_][a-z]{2};)? ([^;)]+?)(?: Build[/;)]|\))/i);
+  const tur = /iPad/.test(ua) ? 'iPad' : /iPhone/.test(ua) ? 'iPhone' : !/Android/.test(ua) ? 'Bilgisayar' : Math.min(screen.width, screen.height) < 600 ? 'Telefon' : 'Tablet';
+  const model = m ? m[1].trim() : '';
+  return model && model !== 'K' && model.length < 24 ? tur + ' · ' + model : tur;
+}
+const appIndir = () => !!(APP && APP.dosyaIndir);
+// uygulama dışında (ör. Android 4.4'te Chrome'da) tarayıcının kendi indirmesiyle
+async function tarayiciIndir(id, ad) {
   try {
-    const d = await api('gelen?since=' + GLN.son);
+    const r = await fetch('/api/gelen/dosya?id=' + id, { headers: { 'x-pin': pin } });
+    if (!r.ok) throw new Error('Hata ' + r.status);
+    const u = URL.createObjectURL(await r.blob()), a = document.createElement('a');
+    a.href = u; a.download = ad; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 60000);
+    window.rahaIndirildi(id, true, '');
+  } catch (e) { window.rahaIndirildi(id, false, e.message); }
+}
+async function gelenPoll() {
+  if (!pin || GLN.busy) return;
+  GLN.busy = true;
+  const ek = '&al=' + (dosyaAl() ? 1 : 0) + '&ad=' + encodeURIComponent(cihazAdi()); // PC bu cihazı "açık" görür
+  try {
+    const d = await api('gelen?since=' + GLN.son + ek);
     if (GLN.son >= 0 && d.son < GLN.son) GLN.son = -1; // PC yeniden başladı, numaralar sıfırlandı: baştan (son 30 dk) bak
     const ilk = GLN.son < 0;
-    if (ilk) { const z = await api('gelen?since=0'); d.list = z.list.filter(g => g.yas == null || g.yas < 30 * 60000); d.son = z.son; } // ilk açılışta yalnızca son 30 dakikadakiler
+    if (ilk) { const z = await api('gelen?since=0' + ek); d.list = z.list.filter(g => g.yas == null || g.yas < 30 * 60000); d.son = z.son; } // ilk açılışta yalnızca son 30 dakikadakiler
     if (ilk && !d.list.length) { GLN.son = d.son; store.set('gelenSon', d.son); return; }
     for (const [i, g] of d.list.entries()) {
       GLN.son = Math.max(GLN.son, g.id); store.set('gelenSon', GLN.son);
       if (d.list.slice(i + 1).some(x => x.ad === g.ad && x.boyut === g.boyut)) continue; // aynı dosya tekrar gönderilmiş: yalnızca sonuncusu iner
       GLN.wait.set(g.id, g.ad); toast('PC\'den dosya geliyor: ' + g.ad);
-      APP.dosyaIndir(g.id, g.ad);
+      if (appIndir()) APP.dosyaIndir(g.id, g.ad); else tarayiciIndir(g.id, g.ad);
     }
   } catch {} finally { GLN.busy = false; }
 }
@@ -1988,7 +2012,7 @@ window.rahaIndirildi = (id, ok, m) => {
 function gelenGoster(ad, uri) {
   let c = $('#gelenKart');
   if (!c) { c = document.createElement('div'); c.id = 'gelenKart'; c.className = 'gelen-kart'; document.body.appendChild(c); }
-  c.innerHTML = `<span class="gk-ic">${ikon('indir')}</span><span class="gk-t"><b></b><small>İndirilenler › RAHA klasörüne kaydedildi</small></span>` + (uri ? '<button class="gk-ac">Aç</button>' : '') + `<button class="gk-x" aria-label="Kapat">${ikon('kapatX')}</button>`;
+  c.innerHTML = `<span class="gk-ic">${ikon('indir')}</span><span class="gk-t"><b></b><small>${appIndir() ? 'İndirilenler › RAHA klasörüne kaydedildi' : 'İndirilenler klasörüne kaydedildi'}</small></span>` + (uri ? '<button class="gk-ac">Aç</button>' : '') + `<button class="gk-x" aria-label="Kapat">${ikon('kapatX')}</button>`;
   c.querySelector('b').textContent = ad;
   c.hidden = false; c.classList.add('on');
   const close = () => { c.classList.remove('on'); setTimeout(() => { c.hidden = true; }, 300); };

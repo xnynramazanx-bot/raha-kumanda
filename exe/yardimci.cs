@@ -21,6 +21,8 @@ using Windows.Storage.Streams;
 using Windows.UI.Notifications;
 using Windows.UI.Notifications.Management;
 using System.Windows.Automation;
+using SD = System.Drawing;
+using WF = System.Windows.Forms;
 
 // ---------------- Ses (Windows Core Audio) ----------------
 [Guid("5CDF2C82-841E-4546-9722-0CF74078229A"), InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
@@ -463,113 +465,250 @@ class DropForm : System.Windows.Forms.Form {
   }
 }
 
-// ---------------- Masaüstü bırakma penceresi: dosyayı üstüne sürükle → telefona/tablete gider ----------------
+// ---------------- Masaüstü dosya penceresi: dosyayı üstüne sürükle → seçilen telefona/tablete iner ----------------
 // yardimci.exe birak <port> ile açılır (sunucu başlatır). PIN, RAHA_PIN ortam değişkeniyle gelir.
+// Açık cihazlar altta çip olarak görünür; tıklanan çip hedef olur. Dosya cihaza inince "✓ İndi" yazar.
 static class Birak {
   [DllImport("user32.dll")] static extern bool ShowWindow(IntPtr h, int c);
   [DllImport("kernel32.dll")] static extern IntPtr GetConsoleWindow();
   [DllImport("user32.dll")] static extern bool ReleaseCapture();
   [DllImport("user32.dll")] static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
+  [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
+  class Cihaz { public string ip, ad; public bool al; }
   static DropForm f;
-  static string durum = "Dosyayı buraya bırak", alt = "Telefona ve tablete gider";
-  static int yuzde = -1; static bool uzerinde, mesgul;
-  static string port, pin, konumDosya;
+  static string durum = "Dosyayı buraya bırak", alt = "";
+  static int yuzde = -1, nesil = 0; static bool uzerinde, mesgul, bosta = true, basari;
+  static string port, pin, veri, konumDosya, hedefDosya, hedef = "hepsi";
+  static List<Cihaz> cihazlar = new List<Cihaz>();
+  static List<KeyValuePair<SD.Rectangle, string>> cipler = new List<KeyValuePair<SD.Rectangle, string>>();
+  static float k = 1;
+  static SD.Image logo;
+  static readonly SD.Color ALTIN = SD.Color.FromArgb(226, 176, 74), ALTIN_ACIK = SD.Color.FromArgb(246, 220, 147),
+    MUREKKEP = SD.Color.FromArgb(26, 20, 7), GRI = SD.Color.FromArgb(150, 154, 162), YESIL = SD.Color.FromArgb(104, 214, 140);
+  static int S(float v) { return (int)Math.Round(v * k); }
 
   public static void Run(string p) {
     port = p; pin = Environment.GetEnvironmentVariable("RAHA_PIN") ?? "";
     var cw = GetConsoleWindow(); if (cw != IntPtr.Zero) ShowWindow(cw, 0);
-    konumDosya = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RAHA Kumanda", "birak-konum.txt");
-    System.Windows.Forms.Application.EnableVisualStyles();
+    try { SetProcessDPIAware(); } catch { } // %125-150 ölçekte bulanık durmasın
+    using (var g0 = SD.Graphics.FromHwnd(IntPtr.Zero)) k = Math.Max(1f, g0.DpiX / 96f);
+    veri = System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "RAHA Kumanda");
+    konumDosya = System.IO.Path.Combine(veri, "birak-konum.txt"); hedefDosya = System.IO.Path.Combine(veri, "birak-hedef.txt");
+    try { var h = System.IO.File.ReadAllText(hedefDosya).Trim(); if (h.Length > 0) hedef = h; } catch { }
+    try { logo = SD.Image.FromFile(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "public", "logo-isaret-k.png")); } catch { }
+    WF.Application.EnableVisualStyles();
     f = new DropForm {
-      FormBorderStyle = System.Windows.Forms.FormBorderStyle.None, ShowInTaskbar = false, TopMost = false,
-      StartPosition = System.Windows.Forms.FormStartPosition.Manual, Size = new System.Drawing.Size(190, 120),
-      BackColor = System.Drawing.Color.Black, AllowDrop = true, Text = "RAHA · Telefona gönder", Opacity = 0.96
+      FormBorderStyle = WF.FormBorderStyle.None, ShowInTaskbar = false, TopMost = false,
+      StartPosition = WF.FormStartPosition.Manual, Size = new SD.Size(S(264), S(178)),
+      BackColor = SD.Color.FromArgb(18, 18, 21), AllowDrop = true, Text = "RAHA · Dosya gönder"
     };
-    var wa = System.Windows.Forms.Screen.PrimaryScreen.WorkingArea;
-    var loc = new System.Drawing.Point(wa.Right - 210, wa.Bottom - 140);
-    try { var t = System.IO.File.ReadAllText(konumDosya).Split(','); var q = new System.Drawing.Point(int.Parse(t[0]), int.Parse(t[1])); if (System.Windows.Forms.Screen.AllScreens.Any(s => s.WorkingArea.Contains(q))) loc = q; } catch { }
+    var wa = WF.Screen.PrimaryScreen.WorkingArea;
+    var loc = new SD.Point(wa.Right - f.Width - S(20), wa.Bottom - f.Height - S(20));
+    try {
+      var t = System.IO.File.ReadAllText(konumDosya).Split(',');
+      var q = new SD.Point(int.Parse(t[0]), int.Parse(t[1]));
+      if (WF.Screen.AllScreens.Any(s => s.WorkingArea.Contains(q) && s.WorkingArea.Contains(q.X + f.Width - 1, q.Y + f.Height - 1))) loc = q;
+    } catch { }
     f.Location = loc;
-    typeof(System.Windows.Forms.Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(f, true, null);
+    typeof(WF.Control).GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(f, true, null);
     f.Paint += (o, e) => Ciz(e.Graphics);
     f.Resize += (o, e) => Yuvarla();
-    // sürükleyerek taşınır; konum hatırlanır
-    f.MouseDown += (o, e) => { if (e.Button == System.Windows.Forms.MouseButtons.Left) { ReleaseCapture(); SendMessage(f.Handle, 0xA1, (IntPtr)2, IntPtr.Zero); Kaydet(); } };
-    f.DragEnter += (o, e) => { if (!mesgul && e.Data.GetDataPresent(System.Windows.Forms.DataFormats.FileDrop)) { e.Effect = System.Windows.Forms.DragDropEffects.Copy; uzerinde = true; f.Invalidate(); } };
+    f.MouseDown += (o, e) => {
+      if (e.Button != WF.MouseButtons.Left) return;
+      foreach (var c in cipler) if (c.Key.Contains(e.Location)) { // çipe tıklandı: hedef bu
+        hedef = c.Value;
+        try { System.IO.Directory.CreateDirectory(veri); System.IO.File.WriteAllText(hedefDosya, hedef); } catch { }
+        f.Invalidate(); return;
+      }
+      ReleaseCapture(); SendMessage(f.Handle, 0xA1, (IntPtr)2, IntPtr.Zero); Kaydet(); // sürükleyerek taşı, konumu hatırla
+    };
+    f.MouseMove += (o, e) => { f.Cursor = cipler.Any(c => c.Key.Contains(e.Location)) ? WF.Cursors.Hand : WF.Cursors.Default; };
+    f.DragEnter += (o, e) => { if (!mesgul && e.Data.GetDataPresent(WF.DataFormats.FileDrop)) { e.Effect = WF.DragDropEffects.Copy; uzerinde = true; f.Invalidate(); } };
     f.DragLeave += (o, e) => { uzerinde = false; f.Invalidate(); };
     f.DragDrop += (o, e) => {
       uzerinde = false; f.Invalidate();
-      var files = ((string[])e.Data.GetData(System.Windows.Forms.DataFormats.FileDrop)).Where(System.IO.File.Exists).ToArray();
-      if (files.Length == 0) { Yaz("Klasör gönderilemez", "Klasörü önce zip yap", -1); return; }
+      var files = ((string[])e.Data.GetData(WF.DataFormats.FileDrop)).Where(System.IO.File.Exists).ToArray();
+      if (files.Length == 0) { Sonuc("Klasör gönderilemez", "Klasörü önce zip yap", false); return; }
       new Thread(() => Gonder(files)) { IsBackground = true }.Start();
     };
-    var menu = new System.Windows.Forms.ContextMenuStrip();
-    var ust = new System.Windows.Forms.ToolStripMenuItem("Pencerelerin üstünde dur") { Checked = false, CheckOnClick = true };
+    var menu = new WF.ContextMenuStrip();
+    var ust = new WF.ToolStripMenuItem("Pencerelerin üstünde dur") { Checked = false, CheckOnClick = true };
     ust.CheckedChanged += (o, e) => { f.TopMost = ust.Checked; if (!ust.Checked) f.EnAlta(); };
     menu.Items.Add(ust);
-    menu.Items.Add("Gelenler klasörünü aç (PC)", null, (o, e) => Process.Start("explorer.exe", "\"" + System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "RAHA") + "\""));
-    menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+    menu.Items.Add("Telefondan gelenler klasörünü aç", null, (o, e) => Process.Start("explorer.exe", "\"" + System.IO.Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads", "RAHA") + "\""));
+    menu.Items.Add(new WF.ToolStripSeparator());
     menu.Items.Add("Kapat", null, (o, e) => f.Close());
     f.ContextMenuStrip = menu;
-    f.Shown += (o, e) => { ShowWindow(f.Handle, 4); Yuvarla(); f.EnAlta(); };
-    System.Windows.Forms.Application.Run(f);
+    f.Shown += (o, e) => { ShowWindow(f.Handle, 4); Yuvarla(); f.EnAlta(); new Thread(CihazDongu) { IsBackground = true }.Start(); };
+    WF.Application.Run(f);
   }
-  static void Kaydet() { try { System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(konumDosya)); System.IO.File.WriteAllText(konumDosya, f.Left + "," + f.Top); } catch { } }
-  static void Yuvarla() {
-    var gp = new System.Drawing.Drawing2D.GraphicsPath(); int r = 36, w = f.Width, h = f.Height;
-    gp.AddArc(0, 0, r, r, 180, 90); gp.AddArc(w - r, 0, r, r, 270, 90); gp.AddArc(w - r, h - r, r, r, 0, 90); gp.AddArc(0, h - r, r, r, 90, 90); gp.CloseFigure();
-    f.Region = new System.Drawing.Region(gp);
+
+  static void Kaydet() { try { System.IO.Directory.CreateDirectory(veri); System.IO.File.WriteAllText(konumDosya, f.Left + "," + f.Top); } catch { } }
+  static SD.Drawing2D.GraphicsPath Yol(SD.RectangleF r, float cap) {
+    float d = Math.Min(cap, Math.Min(r.Width, r.Height));
+    var gp = new SD.Drawing2D.GraphicsPath();
+    gp.AddArc(r.X, r.Y, d, d, 180, 90); gp.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+    gp.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90); gp.AddArc(r.X, r.Bottom - d, d, d, 90, 90); gp.CloseFigure();
+    return gp;
   }
-  static void Yaz(string d, string a, int y) {
-    durum = d; alt = a; yuzde = y;
-    try { f.BeginInvoke((Action)(() => f.Invalidate())); } catch { }
+  static void Yuvarla() { f.Region = new SD.Region(Yol(new SD.RectangleF(0, 0, f.Width, f.Height), S(32))); }
+  static void Yenile() { try { f.BeginInvoke((Action)(() => f.Invalidate())); } catch { } }
+  static void Yaz(string d, string a, int y) { durum = d; alt = a; yuzde = y; bosta = false; Yenile(); }
+  static void Bosa() { durum = "Dosyayı buraya bırak"; alt = ""; yuzde = -1; basari = false; bosta = true; Yenile(); }
+  // sonucu birkaç saniye gösterip boşa döner (yeni gönderim başladıysa dokunmaz)
+  static void Sonuc(string d, string a, bool ok) {
+    int n = ++nesil; basari = ok; Yaz(d, a, -1);
+    new Thread(() => { Thread.Sleep(7000); if (n == nesil && !mesgul) Bosa(); }) { IsBackground = true }.Start();
   }
-  static void Ciz(System.Drawing.Graphics g) {
-    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
-    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.ClearTypeGridFit;
-    var gold = System.Drawing.Color.FromArgb(238, 185, 43);
+
+  static string Istek(string yol) {
+    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + yol);
+    req.Headers["x-pin"] = pin; req.Proxy = null; req.Timeout = 4000; req.ReadWriteTimeout = 4000;
+    using (var res = req.GetResponse()) using (var rd = new System.IO.StreamReader(res.GetResponseStream(), Encoding.UTF8)) return rd.ReadToEnd();
+  }
+  static List<string> Liste(object o) { var l = new List<string>(); var e = o as System.Collections.IEnumerable; if (e != null) foreach (var x in e) l.Add(Convert.ToString(x)); return l; }
+  // RAHA'sı açık cihazlar (3 sn'de bir)
+  static void CihazDongu() {
+    while (true) {
+      try {
+        var d = Program.Json.Deserialize<Dictionary<string, object>>(Istek("/api/cihazlar"));
+        var l = new List<Cihaz>();
+        foreach (var o in (System.Collections.IEnumerable)d["list"]) {
+          var x = (Dictionary<string, object>)o;
+          l.Add(new Cihaz { ip = Convert.ToString(x["ip"]), ad = Convert.ToString(x["ad"]), al = x.ContainsKey("al") && x["al"] is bool && (bool)x["al"] });
+        }
+        bool degisti = l.Count != cihazlar.Count || l.Where((c, i) => c.ip != cihazlar[i].ip || c.ad != cihazlar[i].ad || c.al != cihazlar[i].al).Any();
+        cihazlar = l; if (degisti) Yenile();
+      } catch { }
+      Thread.Sleep(3000);
+    }
+  }
+  // seçili cihaz açıksa o; "Tümü"de "dosya al" açık olanlar, hiçbiri açık değilse açık olan herkes
+  static List<Cihaz> Hedefler() {
+    var l = cihazlar;
+    var sec = l.Where(c => c.ip == hedef).ToList(); if (sec.Count > 0) return sec;
+    var alan = l.Where(c => c.al).ToList();
+    return alan.Count > 0 ? alan : l.ToList();
+  }
+  static string Adlar(List<Cihaz> l) { return l.Count == 0 ? "" : l.Count <= 2 ? string.Join(", ", l.Select(c => c.ad)) : l.Count + " cihaz"; }
+
+  static void Ciz(SD.Graphics g) {
+    g.SmoothingMode = SD.Drawing2D.SmoothingMode.AntiAlias;
+    g.TextRenderingHint = SD.Text.TextRenderingHint.ClearTypeGridFit;
     int w = f.Width, h = f.Height;
-    using (var pen = new System.Drawing.Pen(uzerinde ? gold : System.Drawing.Color.FromArgb(70, 255, 255, 255), uzerinde ? 3f : 1.5f) { DashStyle = uzerinde ? System.Drawing.Drawing2D.DashStyle.Solid : System.Drawing.Drawing2D.DashStyle.Dash })
-      g.DrawRectangle(pen, 8, 8, w - 17, h - 17);
-    // yukarı ok
-    using (var b = new System.Drawing.SolidBrush(gold)) {
-      int cx = w / 2, top = 20;
-      g.FillPolygon(b, new[] { new System.Drawing.Point(cx, top), new System.Drawing.Point(cx - 13, top + 14), new System.Drawing.Point(cx - 5, top + 14), new System.Drawing.Point(cx - 5, top + 27), new System.Drawing.Point(cx + 5, top + 27), new System.Drawing.Point(cx + 5, top + 14), new System.Drawing.Point(cx + 13, top + 14) });
+    using (var br = new SD.Drawing2D.LinearGradientBrush(new SD.Rectangle(0, 0, w, h), SD.Color.FromArgb(34, 34, 40), SD.Color.FromArgb(17, 17, 20), 90f)) g.FillRectangle(br, 0, 0, w, h);
+    using (var gp = Yol(new SD.RectangleF(0.5f, 0.5f, w - 1.5f, h - 1.5f), S(32))) using (var pen = new SD.Pen(SD.Color.FromArgb(34, 255, 255, 255), 1)) g.DrawPath(pen, gp);
+    var sol = new SD.StringFormat { Trimming = SD.StringTrimming.EllipsisCharacter, FormatFlags = SD.StringFormatFlags.NoWrap, LineAlignment = SD.StringAlignment.Center };
+    var orta = new SD.StringFormat { Alignment = SD.StringAlignment.Center, LineAlignment = SD.StringAlignment.Center, Trimming = SD.StringTrimming.EllipsisCharacter, FormatFlags = SD.StringFormatFlags.NoWrap };
+
+    // başlık: RAHA işareti + "Dosya gönder", sağda açık cihaz sayısı
+    int x = S(16), y = S(12), bh = S(22);
+    if (logo != null) { g.InterpolationMode = SD.Drawing2D.InterpolationMode.HighQualityBicubic; g.DrawImage(logo, new SD.Rectangle(x, y + (bh - S(15)) / 2, S(25), S(15))); }
+    using (var f1 = new SD.Font("Segoe UI Semibold", 10f)) g.DrawString("Dosya gönder", f1, SD.Brushes.White, new SD.RectangleF(x + S(32), y, S(120), bh), sol);
+    string cs = cihazlar.Count == 0 ? "cihaz yok" : cihazlar.Count + " cihaz açık";
+    using (var f3 = new SD.Font("Segoe UI", 8f)) {
+      float tw = g.MeasureString(cs, f3).Width, tx = w - S(16) - tw;
+      using (var gb = new SD.SolidBrush(GRI)) g.DrawString(cs, f3, gb, new SD.RectangleF(tx, y, tw + S(4), bh), sol);
+      using (var nb = new SD.SolidBrush(cihazlar.Count > 0 ? YESIL : SD.Color.FromArgb(110, 112, 120))) g.FillEllipse(nb, tx - S(10), y + bh / 2 - S(3), S(6), S(6));
     }
-    var sf = new System.Drawing.StringFormat { Alignment = System.Drawing.StringAlignment.Center, Trimming = System.Drawing.StringTrimming.EllipsisCharacter, FormatFlags = System.Drawing.StringFormatFlags.NoWrap };
-    using (var f1 = new System.Drawing.Font("Segoe UI Semibold", 10.5f)) g.DrawString(durum, f1, System.Drawing.Brushes.White, new System.Drawing.RectangleF(12, 54, w - 24, 22), sf);
-    using (var f2 = new System.Drawing.Font("Segoe UI", 8.5f)) using (var gb = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(154, 160, 168))) g.DrawString(alt, f2, gb, new System.Drawing.RectangleF(12, 76, w - 24, 18), sf);
-    if (yuzde >= 0) {
-      using (var bg = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(40, 255, 255, 255))) g.FillRectangle(bg, 22, h - 22, w - 44, 4);
-      using (var fg = new System.Drawing.SolidBrush(gold)) g.FillRectangle(fg, 22, h - 22, (w - 44) * Math.Min(100, yuzde) / 100, 4);
+
+    // bırakma alanı
+    var zr = new SD.Rectangle(S(12), S(42), w - S(24), S(88));
+    using (var gp = Yol(zr, S(24))) {
+      using (var fb = new SD.SolidBrush(uzerinde ? SD.Color.FromArgb(40, ALTIN) : SD.Color.FromArgb(9, 255, 255, 255))) g.FillPath(fb, gp);
+      using (var pen = new SD.Pen(uzerinde ? ALTIN : SD.Color.FromArgb(58, 255, 255, 255), uzerinde ? 2f * k : Math.Max(1f, k)) { DashStyle = uzerinde ? SD.Drawing2D.DashStyle.Solid : SD.Drawing2D.DashStyle.Dash }) g.DrawPath(pen, gp);
+    }
+    int cx = w / 2, cy = zr.Top + S(26);
+    bool hata = !bosta && !basari && yuzde < 0 && !mesgul;
+    var renk = basari ? YESIL : hata ? SD.Color.FromArgb(240, 120, 110) : ALTIN_ACIK;
+    using (var cb = new SD.SolidBrush(SD.Color.FromArgb(38, renk))) g.FillEllipse(cb, cx - S(15), cy - S(15), S(30), S(30));
+    using (var pen = new SD.Pen(renk, 2f * k) { StartCap = SD.Drawing2D.LineCap.Round, EndCap = SD.Drawing2D.LineCap.Round, LineJoin = SD.Drawing2D.LineJoin.Round }) {
+      if (basari) g.DrawLines(pen, new[] { new SD.PointF(cx - S(6), cy), new SD.PointF(cx - S(1.5f), cy + S(4.5f)), new SD.PointF(cx + S(6.5f), cy - S(4.5f)) });
+      else if (hata) { g.DrawLine(pen, cx, cy - S(6), cx, cy + S(1)); g.DrawLine(pen, cx, cy + S(5.5f), cx, cy + S(5.6f)); }
+      else { g.DrawLine(pen, cx, cy + S(6.5f), cx, cy - S(6.5f)); g.DrawLines(pen, new[] { new SD.PointF(cx - S(5.5f), cy - S(1)), new SD.PointF(cx, cy - S(6.5f)), new SD.PointF(cx + S(5.5f), cy - S(1)) }); }
+    }
+    string a = alt;
+    if (bosta) { var hd = Hedefler(); a = hd.Count == 0 ? "Telefonda ya da tablette RAHA'yı aç" : "→ " + Adlar(hd); }
+    using (var f1 = new SD.Font("Segoe UI Semibold", 9.5f)) g.DrawString(durum, f1, SD.Brushes.White, new SD.RectangleF(zr.Left + S(10), zr.Top + S(44), zr.Width - S(20), S(20)), orta);
+    using (var f2 = new SD.Font("Segoe UI", 8f)) using (var gb = new SD.SolidBrush(GRI)) g.DrawString(a, f2, gb, new SD.RectangleF(zr.Left + S(10), zr.Top + S(63), zr.Width - S(20), S(17)), orta);
+    if (yuzde >= 0 && !basari) {
+      var pr = new SD.RectangleF(zr.Left + S(18), zr.Bottom - S(7), zr.Width - S(36), S(3));
+      using (var bg = new SD.SolidBrush(SD.Color.FromArgb(36, 255, 255, 255))) g.FillRectangle(bg, pr);
+      using (var fg = new SD.SolidBrush(ALTIN)) g.FillRectangle(fg, pr.X, pr.Y, pr.Width * Math.Min(100, yuzde) / 100f, pr.Height);
+    }
+
+    // hedef çipleri
+    cipler.Clear();
+    float px = S(12); int py = h - S(38), ch = S(26);
+    using (var f4 = new SD.Font("Segoe UI Semibold", 8.5f)) {
+      if (cihazlar.Count == 0) {
+        using (var gb = new SD.SolidBrush(SD.Color.FromArgb(110, 114, 122))) g.DrawString("Açık cihaz görününce buradan seçersin", f4, gb, new SD.RectangleF(px + S(4), py, w - S(32), ch), sol);
+      } else {
+        bool tumu = !cihazlar.Any(c => c.ip == hedef);
+        var liste = new List<KeyValuePair<string, string>>();
+        if (cihazlar.Count > 1) liste.Add(new KeyValuePair<string, string>("hepsi", "Tümü"));
+        foreach (var c in cihazlar) liste.Add(new KeyValuePair<string, string>(c.ip, c.ad));
+        foreach (var it in liste) {
+          bool on = cihazlar.Count == 1 || (it.Key == "hepsi" ? tumu : it.Key == hedef);
+          float cwid = Math.Min(g.MeasureString(it.Value, f4).Width + S(22), w - S(12) - px);
+          if (cwid < S(44)) break;
+          var r = new SD.Rectangle((int)px, py, (int)cwid, ch);
+          using (var gp = Yol(r, ch)) {
+            using (var b = new SD.SolidBrush(on ? ALTIN : SD.Color.FromArgb(14, 255, 255, 255))) g.FillPath(b, gp);
+            if (!on) using (var pen = new SD.Pen(SD.Color.FromArgb(34, 255, 255, 255), 1)) g.DrawPath(pen, gp);
+          }
+          using (var tb = new SD.SolidBrush(on ? MUREKKEP : SD.Color.FromArgb(206, 210, 216))) g.DrawString(it.Value, f4, tb, new SD.RectangleF(r.X + S(4), r.Y, r.Width - S(8), r.Height), orta);
+          cipler.Add(new KeyValuePair<SD.Rectangle, string>(r, it.Key));
+          px += cwid + S(6);
+        }
+      }
     }
   }
+
   static string Boyut(long b) { return b < 1048576 ? (b / 1024) + " KB" : (b / 1048576.0).ToString("0.0") + " MB"; }
   static void Gonder(string[] files) {
-    mesgul = true; int ok = 0; string hata = null;
+    mesgul = true; basari = false; int n = ++nesil;
+    var hed = Hedefler(); string hq = string.Join(",", hed.Select(c => c.ip)), hAd = Adlar(hed);
+    var ids = new List<string>(); string hata = null;
     for (int i = 0; i < files.Length; i++) {
       var fi = new System.IO.FileInfo(files[i]);
       string bas = files.Length > 1 ? "Gönderiliyor " + (i + 1) + "/" + files.Length : "Gönderiliyor";
       Yaz(bas, fi.Name, 0);
       try {
-        var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + "/api/giden?ad=" + Uri.EscapeDataString(fi.Name));
+        var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create("http://127.0.0.1:" + port + "/api/giden?ad=" + Uri.EscapeDataString(fi.Name) + "&hedef=" + Uri.EscapeDataString(hq));
         req.Method = "POST"; req.Headers["x-pin"] = pin; req.ContentType = "application/octet-stream";
         req.ContentLength = fi.Length; req.AllowWriteStreamBuffering = false; req.Timeout = System.Threading.Timeout.Infinite; req.ReadWriteTimeout = 120000; req.Proxy = null;
         using (var src = fi.OpenRead()) using (var dst = req.GetRequestStream()) {
-          var buf = new byte[1 << 18]; int r; long sent = 0; var t0 = DateTime.Now;
+          var buf = new byte[1 << 18]; int r; long sent = 0;
           while ((r = src.Read(buf, 0, buf.Length)) > 0) { dst.Write(buf, 0, r); sent += r; if (fi.Length > 0) Yaz(bas, Boyut(sent) + " / " + Boyut(fi.Length), (int)(sent * 100 / fi.Length)); }
         }
-        using (var res = (System.Net.HttpWebResponse)req.GetResponse()) { }
-        ok++;
+        using (var res = req.GetResponse()) using (var rd = new System.IO.StreamReader(res.GetResponseStream(), Encoding.UTF8)) {
+          var d = Program.Json.Deserialize<Dictionary<string, object>>(rd.ReadToEnd());
+          if (d != null && d.ContainsKey("id")) ids.Add(Convert.ToString(d["id"]));
+        }
       } catch (System.Net.WebException e) {
         hata = e.Message;
         try { using (var rs = new System.IO.StreamReader(e.Response.GetResponseStream())) { var t = rs.ReadToEnd(); var m = System.Text.RegularExpressions.Regex.Match(t, "\"error\":\"([^\"]+)\""); if (m.Success) hata = System.Text.RegularExpressions.Regex.Unescape(m.Groups[1].Value); } } catch { }
       } catch (Exception e) { hata = e.Message; }
     }
     mesgul = false;
-    if (ok == files.Length) Yaz("✓ " + (ok > 1 ? ok + " dosya gönderildi" : "Gönderildi"), "Telefonda RAHA açıkken iner", 100);
-    else Yaz(ok > 0 ? ok + "/" + files.Length + " gönderildi" : "Gönderilemedi", hata ?? "", -1);
-    Thread.Sleep(6000);
-    if (!mesgul) Yaz("Dosyayı buraya bırak", "Telefona ve tablete gider", -1);
+    if (ids.Count == 0) { Sonuc("Gönderilemedi", hata ?? "", false); return; }
+    string ne = ids.Count > 1 ? ids.Count + " dosya" : "Dosya";
+    if (hed.Count == 0) { Sonuc(ne + " hazır", "RAHA açılınca cihaza iner", true); return; }
+    // cihaz gerçekten indirene kadar izle (en çok 2 dk)
+    Yaz(ne + " gönderildi", hAd + " indiriyor…", 100);
+    var t0 = DateTime.Now;
+    while ((DateTime.Now - t0).TotalSeconds < 120) {
+      Thread.Sleep(1000);
+      if (n != nesil) return; // yeni dosya bırakıldı
+      int inen = 0; var kim = new List<string>();
+      foreach (var id in ids) {
+        try { var d = Program.Json.Deserialize<Dictionary<string, object>>(Istek("/api/giden/durum?id=" + id)); var l = Liste(d["alan"]); if (l.Count > 0) { inen++; foreach (var a in l) if (!kim.Contains(a)) kim.Add(a); } } catch { }
+      }
+      if (inen == ids.Count) { Sonuc("İndi", string.Join(", ", kim) + " › İndirilenler", true); return; }
+      if ((DateTime.Now - t0).TotalSeconds > 15) Yaz(ne + " gönderildi", "Bekliyor: cihazda RAHA açık olmalı", 100);
+    }
+    Sonuc("Henüz inmedi", "Cihazda RAHA açılınca iner", false);
   }
 }
 
