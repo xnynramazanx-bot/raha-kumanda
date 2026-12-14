@@ -14,3 +14,11 @@ RAHA KUMANDA - TELEFON / TABLET KURULUMU
    bilgisayardaki pencerede yazan PIN'i gir.
 
 Eski sürüm yüklüyse üstüne kur, ayarların kaybolmaz.
+
+ESKİ CİHAZLAR (Android 4.4 - 6)
+Uygulama Android 4.4 ve üstünde çalışır. Tabletin
+içindeki tarayıcı çok eskiyse uygulama "Chrome'da aç"
+düğmesini gösterir: dokun, RAHA Chrome'da açılır.
+Chrome "Bağlantınız gizli değil" derse "Gelişmiş" >
+"... sitesine ilerle"ye dokun, sonra PIN'i gir.
+Chrome yoksa Play Store'dan yükle (en az sürüm 80).
