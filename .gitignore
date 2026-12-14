@@ -1,0 +1,23 @@
+# --- GİZLİ: asla paylaşılmaz ---
+ayarlar.json
+sertifika.pfx
+*.pfx
+*.keystore
+*.jks
+android/imza-parola.txt
+*.log
+
+# --- Derleme çıktıları (GitHub Releases'ten dağıtılır) ---
+*.exe
+*.apk
+android/build/
+exe/raha.ico
+
+# --- Telifi bize ait olmayan / çok büyük dosyalar ---
+public/sahne-video/*.mp4
+public/sahne-video/*.webm
+araclar/
+tanitim-video/
+duyuru-video/
+
+node_modules/

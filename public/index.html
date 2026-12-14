@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1c1e22">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikon.svg">
+<title>RAHA Kumanda</title>
+<link rel="stylesheet" href="stil.css">
+<script src="uyum.js"></script>
+</head>
+<body>
+
+<nav class="nav" id="tabs">
+  <img class="nav-mark" src="logo-isaret.png" alt="RAHA Kumanda">
+  <button data-view="saat" class="on"><span data-ik="saat"></span><em>Saat</em></button>
+  <button data-view="kisayol"><span data-ik="kumanda"></span><em>Kumanda</em></button>
+  <button data-view="muzik"><span data-ik="nota"></span><em>Müzik</em></button>
+  <button data-view="sahne"><span data-ik="yildiz"></span><em>Sahne</em></button>
+  <button data-view="video"><span data-ik="video"></span><em>Video</em></button>
+  <button data-view="pcvideo"><span data-ik="video"></span><em>PC Video</em></button>
+  <button data-view="ekran"><span data-ik="pc"></span><em>PC Ekranı</em></button>
+  <button data-view="oyun"><span data-ik="oyun"></span><em>Oyun</em></button>
+  <button data-view="zaman"><span data-ik="zamanlayici"></span><em>Zaman</em></button>
+  <button data-view="pad"><span data-ik="touchpad"></span><em>Touchpad</em></button>
+</nav>
+
+<main id="views">
+
+  <!-- ================= SAAT ================= -->
+  <section id="v-saat" class="view on" data-style="dijital">
+    <div class="clk-vignette"></div>
+    <div class="clk-glow g1"></div><div class="clk-glow g2"></div>
+    <img class="clk-brand" src="logo-koyu.png" alt="RAHA Kumanda">
+    <div class="clk-main" id="clockWrap">
+      <div class="clk-dig"><span id="cH" class="dgs">00</span><span class="colon" id="cColon">:</span><span id="cM" class="dgs">00</span><span class="clk-tail"><span id="cAp" class="ampm"></span><span id="cS" class="dgs secs"></span></span></div>
+      <div class="clk-flip"><div class="fcard"><span id="fH">00</span></div><div class="fcard"><span id="fM">00</span></div></div>
+      <canvas id="analog"></canvas>
+      <div class="clk-sec"><i id="cSecBar"></i></div>
+      <div class="clk-date"><b id="cDay">—</b><span id="cDate">—</span></div>
+      <button class="clk-music" id="clkMusic" hidden><i class="cm-art"></i><span class="cm-txt"><b></b><small></small></span><span class="cm-eq"><i></i><i></i><i></i></span></button>
+      <div class="clk-info" id="clkInfo">
+        <button class="cw" id="cWeather" type="button">
+          <span class="cw-ic" id="cwIc"></span>
+          <span class="cw-now"><b id="cwT">--°</b><small id="cwD">Şehir seç</small><em id="cwX"></em></span>
+          <span class="cw-hours" id="cwHours"></span>
+        </button>
+        <div class="cp" id="cPc">
+          <div class="cp-t cp-fps"><small>FPS</small><b id="pFps">--</b><em id="pFpsN">oyunda</em></div>
+          <div class="cp-t"><small>CPU</small><b id="pCpu">--</b><i><s id="pCpuB"></s></i></div>
+          <div class="cp-t"><small>GPU</small><b id="pGpu">--</b><i><s id="pGpuB"></s></i></div>
+          <div class="cp-t"><small>GPU ISI</small><b id="pGt">--</b><i><s id="pGtB"></s></i><em id="pGtN"></em></div>
+          <div class="cp-t"><small>RAM</small><b id="pRam">--</b><i><s id="pRamB"></s></i></div>
+          <div class="cp-t"><small>İNDİRME</small><b id="pNet">--</b><em id="pNetU"></em></div>
+        </div>
+      </div>
+    </div>
+    <aside class="clk-side" id="clkSide">
+      <div class="cs-date"><small>BUGÜN</small><b id="sDay">—</b><span id="sDate">—</span></div>
+      <div class="cs-rings">
+        <div class="ring" id="rVol"><svg viewBox="0 0 64 64"><circle class="rb" cx="32" cy="32" r="26"/><circle class="rf" cx="32" cy="32" r="26"/></svg><b>–</b><small>SES</small></div>
+        <div class="ring" id="rBat"><svg viewBox="0 0 64 64"><circle class="rb" cx="32" cy="32" r="26"/><circle class="rf" cx="32" cy="32" r="26"/></svg><b>–</b><small>PİL</small></div>
+        <div class="ring" id="rBr"><svg viewBox="0 0 64 64"><circle class="rb" cx="32" cy="32" r="26"/><circle class="rf" cx="32" cy="32" r="26"/></svg><b>–</b><small>IŞIK</small></div>
+      </div>
+      <div class="cs-music" id="sideMusic" hidden>
+        <i class="cm-art"></i>
+        <div class="cm-txt"><b></b><small></small></div>
+        <div class="cs-mbtns">
+          <button data-tool="media" data-args='{"command":"previous"}' aria-label="Önceki"><span data-ik="onceki"></span></button>
+          <button class="cs-play" data-tool="media" data-args='{"command":"play_pause"}' aria-label="Oynat / Duraklat"><span data-ik="oynat"></span></button>
+          <button data-tool="media" data-args='{"command":"next"}' aria-label="Sonraki"><span data-ik="sonraki"></span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="clk-foot">
+      <span id="cHost" class="chip"><i class="led"></i><b>—</b></span>
+      <span id="cVol" class="chip" hidden></span>
+      <span id="cBat" class="chip" hidden></span>
+    </div>
+    <div class="clk-tools" id="clockTools">
+      <button data-clock="custom" class="ct-main" title="Saati özelleştir"><span data-ik="ozellestir"></span></button>
+      <button data-clock="style" title="Saat stili"><span data-ik="stil"></span></button>
+      <button data-clock="font" title="Sonraki yazı tipi"><span data-ik="font"></span></button>
+      <button data-clock="night" title="Gece modu"><span data-ik="gece"></span></button>
+      <button data-clock="full" title="Tam ekran"><span data-ik="tamekran"></span></button>
+    </div>
+  </section>
+
+  <!-- ================= KUMANDA ================= -->
+  <section id="v-kisayol" class="view light">
+    <header class="k-head">
+      <img class="k-logo" src="logo.png" alt="RAHA Kumanda">
+      <div class="k-title"><h1>Kumanda</h1><span class="badge" id="pcName">bağlanıyor…</span></div>
+      <button class="icon-btn" id="themeBtn" aria-label="Açık / koyu tema"><span data-ik="tema"></span></button>
+      <button class="icon-btn" id="openSettings" aria-label="Ayarlar"><span data-ik="dişli"></span></button>
+    </header>
+
+    <div class="k-grid">
+      <div class="k-col c1">
+
+        <div class="panel np" id="npCard" data-st="none">
+          <div class="np-top">
+            <div class="np-art" id="npArt"><span data-ik="nota"></span></div>
+            <div class="np-info">
+              <span class="np-app" id="npApp">ŞU AN ÇALAN</span>
+              <b id="npTitle">Çalan bir şey yok</b>
+              <small id="npArtist">Müzik açınca adı burada görünür</small>
+            </div>
+          </div>
+          <div class="np-bar"><i id="npBar"></i></div>
+          <div class="np-time"><span id="npPos"></span><span id="npLen"></span></div>
+          <div class="media">
+            <button data-tool="media" data-args='{"command":"previous"}' aria-label="Önceki"><span data-ik="onceki"></span></button>
+            <button class="play" id="npPlay" data-tool="media" data-args='{"command":"play_pause"}' aria-label="Oynat / Duraklat"><span data-ik="oynat"></span></button>
+            <button data-tool="media" data-args='{"command":"next"}' aria-label="Sonraki"><span data-ik="sonraki"></span></button>
+            <button class="vid-tab" data-vidtab hidden aria-label="Videoyu tablette aç"><span data-ik="video"></span></button>
+          </div>
+          <button class="k-open" data-pop="popMuzik"><span data-ik="karisik"></span><b>Türkçe müzik aç</b><small>Tür seç</small><span class="k-chev">›</span></button>
+        </div>
+      </div>
+
+      <div class="k-col c2">
+        <div class="panel">
+          <div class="p-head"><span class="p-ic t-blue" data-ik="ses"></span><b>Ana ses</b><span class="val" id="volVal">–</span></div>
+          <input type="range" id="vol" min="0" max="100" value="50" aria-label="Ses seviyesi">
+          <div class="seg">
+            <button data-tool="change_volume" data-args='{"delta":-10}'><span data-ik="eksi"></span>10</button>
+            <button id="muteBtn" data-tool="mute" data-args='{}'><span data-ik="sessiz"></span>Sessiz</button>
+            <button data-tool="change_volume" data-args='{"delta":10}'><span data-ik="arti"></span>10</button>
+          </div>
+          <button class="mic-row" id="micBtnPc" data-tool="mic_mute" data-args='{}' hidden><span class="p-ic t-green" data-ik="mikrofon"></span><span><b>Mikrofon</b><small id="micState">açık</small></span><i class="sw"></i></button>
+        </div>
+
+        <button class="panel k-tile" data-pop="popMix"><span class="p-ic t-purple" data-ik="mikser"></span><span class="k-tt"><b>Uygulama sesleri</b><small id="mixSum">Oyun, Chrome, Discord… ayrı ayrı</small></span><span class="k-chev">›</span></button>
+        <div class="k-duo">
+          <button class="panel k-tile" data-pop="popGonder"><span class="p-ic t-blue" data-ik="gonder"></span><span class="k-tt"><b>PC'ye gönder</b><small>Yazı, link, fotoğraf</small></span></button>
+          <button class="panel k-tile" data-micbig><span class="p-ic t-green" data-ik="mikrofon" id="micTileIc"></span><span class="k-tt"><b>Mikrofon</b><small id="micTileSt">büyük düğme</small></span></button>
+        </div>
+
+        <div class="panel">
+          <div class="p-head"><span class="p-ic t-amber" data-ik="gunes"></span><b>Parlaklık</b><span class="val" id="brVal">–</span></div>
+          <input type="range" id="br" min="0" max="100" value="50" aria-label="Parlaklık">
+          <div class="seg">
+            <button data-tool="set_brightness" data-args='{"level":20}'>%20</button>
+            <button data-tool="set_brightness" data-args='{"level":60}'>%60</button>
+            <button data-tool="set_brightness" data-args='{"level":100}'>%100</button>
+            <button data-sc="monitor_off"><span data-ik="ekranKapat"></span>Ekranı kapat</button>
+          </div>
+        </div>
+        <button class="panel k-tile" data-pop="popGuc"><span class="p-ic t-red" data-ik="guc"></span><span class="k-tt"><b>Güç</b><small>Kilitle · uyku · yeniden başlat · kapat</small></span><span class="k-chev">›</span></button>
+      </div>
+
+      <div class="k-col c3">
+        <div class="sec-row"><h2 class="sec">Kısayollar</h2><button class="edit-btn" id="editBtn"><span data-ik="duzenle"></span><em>Düzenle</em></button></div>
+        <p class="edit-hint" id="editHint" hidden>Gizlemek için dokun · yerini değiştirmek için basılı tutup sürükle · bitince <b>Bitti</b></p>
+        <div class="quick" id="grid"></div>
+      </div>
+    </div>
+    <div class="kpop" id="popMuzik" hidden>
+      <div class="kpop-box">
+        <div class="kpop-head"><b>Türkçe müzik aç</b><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+        <div class="kpop-body">
+          <p class="kpop-sub">YT Music · seçtiğin türden çalar, benzerleriyle devam eder</p>
+                    <div class="genres" id="genres">
+            <button class="g-mix" data-tool="play_music" data-args='{"genre":"karisik"}'><span data-ik="karisik"></span>Karışık</button>
+            <button data-tool="play_music" data-args='{"genre":"pop"}'>Pop</button>
+            <button data-tool="play_music" data-args='{"genre":"rap"}'>Rap</button>
+            <button data-tool="play_music" data-args='{"genre":"turku"}'>Türkü</button>
+            <button data-tool="play_music" data-args='{"genre":"bozlak"}'>Bozlak</button>
+            <button data-tool="play_music" data-args='{"genre":"oyun"}'>Oyun Havası</button>
+            <button data-tool="play_music" data-args='{"genre":"hareketli"}'>Hareketli</button>
+            <button data-tool="play_music" data-args='{"genre":"halay"}'>Halay</button>
+            <button data-tool="play_music" data-args='{"genre":"arabesk"}'>Arabesk</button>
+            <button data-tool="play_music" data-args='{"genre":"damar"}'>Damar</button>
+            <button data-tool="play_music" data-args='{"genre":"duygusal"}'>Duygusal</button>
+            <button data-tool="play_music" data-args='{"genre":"rock"}'>Rock</button>
+            <button data-tool="play_music" data-args='{"genre":"nostalji"}'>90'lar</button>
+            <button data-tool="play_music" data-args='{"genre":"sanat"}'>Sanat Müziği</button>
+            <button data-tool="play_music" data-args='{"genre":"karadeniz"}'>Karadeniz</button>
+            <button data-tool="play_music" data-args='{"genre":"zeybek"}'>Zeybek</button>
+            <button data-tool="play_music" data-args='{"genre":"roman"}'>Roman Havası</button>
+            <button data-tool="play_music" data-args='{"genre":"akustik"}'>Akustik</button>
+            <button data-tool="play_music" data-args='{"genre":"ilahi"}'>İlahi</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="kpop" id="popMix" hidden>
+      <div class="kpop-box">
+        <div class="kpop-head"><b>Uygulama sesleri</b><button class="mini" id="mixRefresh" aria-label="Yenile"><span data-ik="yenile"></span></button><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+        <div class="kpop-body">
+          <div class="mixer" id="mixer"><p class="muted">Ses çıkaran uygulamalar burada listelenir.</p></div>
+        </div>
+      </div>
+    </div>
+    <div class="kpop" id="popGonder" hidden>
+      <div class="kpop-box">
+        <div class="kpop-head"><b>PC'ye gönder</b><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+        <div class="kpop-body gnd">
+          <textarea id="gndText" rows="4" placeholder="Yazı ya da link yapıştır… PC'nin panosuna gider, PC'de Ctrl+V ile yapıştırırsın."></textarea>
+          <div class="gnd-row">
+            <button class="gnd-b" id="gndPaste"><span data-ik="yapistir"></span>Panodan al</button>
+            <button class="gnd-b" id="gndFoto"><span data-ik="kamera"></span>Fotoğraf</button>
+            <button class="gnd-b gnd-go" id="gndSend"><span data-ik="gonder"></span>Gönder</button>
+          </div>
+          <label class="gnd-chk"><input type="checkbox" id="gndOpen"> Link ise PC'de tarayıcıda da aç</label>
+          <input type="file" id="gndFile" accept="image/*" hidden>
+          <p class="gnd-n">Fotoğraf PC'de <b>Resimler\RAHA</b> klasörüne kaydedilir ve panoya konur.</p>
+        </div>
+      </div>
+    </div>
+    <div class="kpop" id="popGuc" hidden>
+      <div class="kpop-box">
+        <div class="kpop-head"><b>Güç</b><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+        <div class="kpop-body">
+        <div class="timer">
+          <span data-ik="zamanlayici"></span><b>Gecikme</b>
+          <div class="seg" id="powerDelay">
+            <button data-d="0">Hemen</button><button data-d="30">30 sn</button><button data-d="300">5 dk</button><button data-d="1800">30 dk</button><button data-d="3600">1 sa</button>
+          </div>
+        </div>
+        <div class="quick power">
+          <button data-sc="lock"><span class="q-ic t-ink" data-ik="kilit"></span>Kilitle</button>
+          <button data-sc="sleep" data-confirm="Bilgisayar uyku moduna alınsın mı?"><span class="q-ic t-purple" data-ik="ay"></span>Uyku</button>
+          <button data-power="restart"><span class="q-ic t-amber" data-ik="yeniden"></span>Yeniden Başlat</button>
+          <button data-power="shutdown" class="danger"><span class="q-ic t-red" data-ik="guc"></span>Kapat</button>
+          <button data-tool="power" data-args='{"action":"cancel"}'><span class="q-ic t-gray" data-ik="iptal"></span>Kapatmayı İptal</button>
+        </div>
+        <div class="zm" id="zm">
+          <div class="zm-h"><span data-ik="ay"></span><b>Uyku zamanlayıcısı</b><span class="zm-left" id="zmLeft"></span></div>
+          <div class="seg" id="zmTur"><button data-tur="kapat" class="on">Kapat</button><button data-tur="uyku">Uyku</button></div>
+          <div class="seg" id="zmDk"><button data-dk="15">15 dk</button><button data-dk="30">30 dk</button><button data-dk="45">45 dk</button><button data-dk="60">1 sa</button><button data-dk="90">1,5 sa</button><button data-dk="120">2 sa</button></div>
+          <button class="zm-x" id="zmIptal" hidden>Zamanlayıcıyı iptal et</button>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= TOUCHPAD ================= -->
+  <section id="v-muzik" class="view px" data-st="none">
+    <div class="px-glow"></div>
+    <div class="px-dev">
+      <div class="px-screen">
+        <div class="px-frame">
+          <canvas id="pxArt" width="480" height="480"></canvas>
+          <div class="px-noart" id="pxNoArt"><div class="pk-line"><canvas id="pkNote"></canvas></div></div>
+        </div>
+        <div class="px-info">
+          <div class="pk-line pk-title"><canvas id="pkTitle"></canvas></div>
+          <div class="pk-line pk-artist"><canvas id="pkArtist"></canvas></div>
+          <div class="px-bar"><i id="pxBar"></i></div>
+          <div class="pk-line pk-time"><canvas id="pkTime"></canvas></div>
+          <div class="px-eq" id="pxEq"></div>
+        </div>
+      </div>
+      <div class="px-strip"><canvas id="pxAnim"></canvas></div>
+    </div>
+    <div class="px-ctrl">
+      <button data-tool="media" data-args='{"command":"previous"}' aria-label="Önceki"><span data-ik="onceki"></span></button>
+      <button class="px-play" id="pxPlay" data-tool="media" data-args='{"command":"play_pause"}' aria-label="Oynat / Duraklat"><span data-ik="oynat"></span></button>
+      <button data-tool="media" data-args='{"command":"next"}' aria-label="Sonraki"><span data-ik="sonraki"></span></button>
+      <button class="vid-tab" data-vidtab hidden aria-label="Videoyu tablette aç"><span data-ik="video"></span></button>
+    </div>
+  </section>
+
+  <!-- ================= PC VİDEO: PC'de tarayıcıda çalan videoyu tablette aç ================= -->
+  <section id="v-pcvideo" class="view pcv" data-st="yok">
+    <div class="pcv-box">
+      <small class="pcv-k">PC'DE ÇALAN</small>
+      <div class="pcv-art" id="pcvArt"><span data-ik="video"></span></div>
+      <b class="pcv-t" id="pcvTitle">Şu an PC'de video çalmıyor</b>
+      <span class="pcv-a" id="pcvApp">Chrome, Edge ya da başka bir tarayıcıda YouTube açınca burada görünür</span>
+      <button class="pcv-go" id="pcvGo" data-vidtab><span data-ik="oynat"></span>Tablette aç</button>
+      <p class="pcv-n">Video kaldığı saniyeden tablette tam ekran açılır, PC'de duraklar.</p>
+    </div>
+  </section>
+
+  <!-- ================= PC EKRANI: PC'nin canlı, küçük görüntüsü ================= -->
+  <section id="v-ekran" class="view ekr">
+    <img id="ekrImg" alt="PC ekranı" draggable="false">
+    <div class="ekr-wait" id="ekrWait" hidden><i></i><span>PC ekranı alınıyor…</span></div>
+    <div class="ekr-basla" id="ekrBasla">
+      <button class="ekr-go" id="ekrGo"><span data-ik="oynat"></span>Ekranı başlat</button>
+      <label class="ekr-no" id="ekrNoW" hidden>Ekran <select id="ekrNo"></select></label>
+      <small>Yayın yalnızca sen başlatınca açılır, sekmeden çıkınca kapanır.</small>
+    </div>
+    <button class="ekr-menu" id="ekrMenu" aria-label="Menü">☰</button>
+    <div class="ekr-bar scn-ui">
+      <span class="ekr-live" id="ekrLive"><i></i>CANLI</span>
+      <div class="seg" id="ekrHiz"><button data-fps="4">Yavaş</button><button data-fps="12">Normal</button><button data-fps="20">Hızlı</button></div>
+      <div class="seg" id="ekrQ"><button data-w="800">Düşük</button><button data-w="1280">Orta</button><button data-w="1920">Net</button></div>
+      <button class="ekr-dk" id="ekrDk" aria-label="Dokunarak kontrol"><span data-ik="tasi"></span></button>
+      <button class="ekr-pp" id="ekrPP" aria-label="Duraklat"><span data-ik="duraklat"></span></button>
+    </div>
+  </section>
+
+  <!-- ================= OYUN MODU ================= -->
+  <section id="v-oyun" class="view gm" data-st="bos">
+    <div class="gm-head">
+      <div class="gm-title"><small>OYUN MODU</small><b id="gmApp">Oyun bekleniyor</b></div>
+      <span class="gm-pil" id="gmPil" hidden><i></i><b id="gmPilT">--</b></span>
+      <button class="gm-mic" data-micbig type="button"><span data-ik="mikrofon"></span><b>MİK</b></button>
+      <button class="gm-exit" id="gmExit" type="button" aria-label="Oyun modundan çık"><span data-ik="kapatX"></span></button>
+    </div>
+    <div class="gm-main">
+      <div class="gm-fps">
+        <div class="gm-big" id="gmFpsBig">--</div>
+        <div class="gm-sub"><span>FPS</span><span id="gmFpsStat">Oyun açınca burada görünür</span></div>
+      </div>
+      <div class="gm-tiles">
+        <div class="gm-t" id="gtGpuT"><small>GPU ISI</small><b>--</b><em></em></div>
+        <div class="gm-t" id="gtGpu"><small>GPU</small><b>--</b><em></em></div>
+        <div class="gm-t" id="gtCpu"><small>CPU</small><b>--</b><em></em></div>
+        <div class="gm-t" id="gtRam"><small>RAM</small><b>--</b><em></em></div>
+        <div class="gm-t" id="gtVram"><small>VRAM</small><b>--</b><em></em></div>
+        <div class="gm-t" id="gtPow"><small>GPU GÜÇ</small><b>--</b><em></em></div>
+      </div>
+    </div>
+    <div class="gm-charts">
+      <figure class="gm-ch"><figcaption><b>FPS</b><span>son 5 dakika</span></figcaption><canvas id="gcFps"></canvas></figure>
+      <figure class="gm-ch"><figcaption><b>GPU ısısı (°C)</b><span>son 5 dakika</span></figcaption><canvas id="gcTemp"></canvas></figure>
+      <figure class="gm-ch"><figcaption><b>Kullanım (%)</b><span class="gm-leg"><i style="--c:#338ced"></i>CPU <i style="--c:#e76624"></i>GPU</span></figcaption><canvas id="gcUse"></canvas></figure>
+    </div>
+  </section>
+
+  <!-- ================= ZAMANLAYICI / POMODORO ================= -->
+  <section id="v-zaman" class="view tm" data-st="dur">
+    <div class="tm-mode seg" id="tmMode"><button data-v="pomodoro">Pomodoro</button><button data-v="sayac">Zamanlayıcı</button></div>
+    <div class="tm-phase" id="tmPhase">ODAKLAN · 1/4</div>
+    <div class="tm-big" id="tmBig">25:00</div>
+    <div class="tm-bar"><i id="tmBar"></i></div>
+    <div class="tm-presets" id="tmPresets"></div>
+    <div class="tm-ctrl">
+      <button id="tmReset" type="button" aria-label="Sıfırla"><span data-ik="yenile"></span></button>
+      <button class="tm-go" id="tmGo" type="button" aria-label="Başlat / Duraklat"><span data-ik="oynat"></span></button>
+      <button id="tmSkip" type="button" aria-label="Sonraki aşama"><span data-ik="sonraki"></span></button>
+    </div>
+  </section>
+
+  <section id="v-sahne" class="view scn">
+    <canvas id="scnCanvas"></canvas>
+    <video id="scnVid" muted loop playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video>
+    <div class="scn-grid"></div>
+    <div class="scn-name" id="scnName"></div>
+    <div class="scn-empty" id="scnEmpty" hidden>Video yok. PC'de <b>public\sahne-video</b> klasörüne .mp4 video koy.</div>
+    <div class="scn-dots" id="scnDots"></div>
+    <div class="scn-pick scn-ses scn-ui" id="scnSes"><button id="scnSesB" aria-label="Video sesi"><span data-ik="sessiz"></span></button><input type="range" id="scnSesV" min="0" max="100" step="5" aria-label="Video ses düzeyi"></div>
+    <button class="scn-pick scn-ui" id="scnPick" aria-label="Sahne seç"><span data-ik="gorevGorunum"></span><em>Sahneler</em></button>
+    <div class="scn-menu scn-ui" id="scnMenu" hidden>
+      <div class="scn-menu-box">
+        <div class="scn-menu-head"><b>Sahne seç</b><button class="scn-menu-x" id="scnMenuX" aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+        <div class="scn-menu-body" id="scnMenuBody"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-pad" class="view light">
+    <div class="pad-wrap">
+      <div class="pad" id="pad"><span>Kaydır: fare · Dokun: sol tık · İki parmak: kaydırma, dokunma: sağ tık</span></div>
+      <div class="pad-side">
+        <div class="seg">
+          <button data-click="left">Sol tık</button>
+          <button data-click="double">Çift tık</button>
+          <button data-click="right">Sağ tık</button>
+        </div>
+        <form class="typebox" id="typeForm">
+          <span data-ik="klavye"></span>
+          <input id="typeText" placeholder="PC'ye yazdır…" autocomplete="off" enterkeyhint="send">
+          <button type="submit" aria-label="Gönder"><span data-ik="gonder"></span></button>
+        </form>
+        <div class="keys">
+          <button data-key="escape">Esc</button><button data-key="tab">Tab</button><button data-key="up">↑</button><button data-key="backspace">⌫</button>
+          <button data-key="space">Boşluk</button><button data-key="left">←</button><button data-key="down">↓</button><button data-key="right">→</button>
+          <button data-key="enter" class="wide">Enter ↵</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+
+</main>
+
+<div class="modal" id="pinModal" hidden>
+  <form class="sheet" id="pinForm">
+    <img src="logo.png" alt="RAHA Kumanda" class="sheet-logo">
+    <h3>PC'ye bağlan</h3>
+    <p class="muted">PC'deki RAHA Kumanda penceresinde yazan 6 haneli PIN'i gir.</p>
+    <input id="pinInput" inputmode="numeric" maxlength="12" placeholder="••••••" autocomplete="off">
+    <button class="btn-gold" type="submit">Bağlan</button>
+    <p class="err" id="pinErr"></p>
+  </form>
+</div>
+
+<div class="modal" id="settingsModal" hidden>
+  <div class="sheet wide">
+    <div class="sh-head"><h3>Ayarlar</h3><button class="sh-x" data-close aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+
+    <h4>Görünüm</h4>
+    <div class="opt"><span>Kumanda teması</span><div class="seg" id="optTheme"><button data-v="light">Açık</button><button data-v="dark">Koyu</button><button data-v="auto">Otomatik</button></div></div>
+    <div class="opt"><span>Kısayol boyutu</span><div class="seg" id="optTile"><button data-v="s">Küçük</button><button data-v="m">Orta</button><button data-v="l">Büyük</button></div></div>
+    <div class="opt"><span>Kısayol yazıları</span><div class="seg" id="optLabels"><button data-v="on">Göster</button><button data-v="off">Sadece ikon</button></div></div>
+    <div class="opt"><span>Performans</span><div class="seg" id="optPerf"><button data-v="auto">Otomatik</button><button data-v="lite">Hafif</button><button data-v="full">Tam</button></div></div>
+    <p class="muted" id="perfInfo"></p>
+    <label class="opt chk"><span>Dokununca titreşim</span><input type="checkbox" id="optVibe"></label>
+    <label class="opt chk"><span>Açılışta bu sekme</span><select id="optStart"><option value="last">Son kullanılan</option><option value="saat">Saat</option><option value="kisayol">Kumanda</option><option value="muzik">Müzik</option><option value="sahne">Sahne</option><option value="video">Video</option><option value="pcvideo">PC Video</option><option value="ekran">PC Ekranı</option><option value="oyun">Oyun</option><option value="zaman">Zaman</option><option value="pad">Touchpad</option></select></label>
+
+    <h4>Oyun ve uyarılar</h4>
+    <label class="opt chk"><span>Oyun açılınca oyun ekranına geç</span><input type="checkbox" id="optAutoGame"></label>
+    <label class="opt chk"><span>Ekran kartı ısı alarmı</span><select id="optHeat"><option value="0">Kapalı</option><option value="80">80°C</option><option value="85">85°C</option><option value="90">90°C</option></select></label>
+    <label class="opt chk"><span>PC'den gelen dosyaları bu cihaza indir</span><input type="checkbox" id="optDosyaAl"></label>
+    <label class="opt chk"><span>WhatsApp ve Discord bildirimleri</span><input type="checkbox" id="optNotif"></label>
+    <label class="opt chk"><span>Bildirimde mesajı da göster</span><input type="checkbox" id="optNotifText"></label>
+    <p class="muted" id="notifInfo"></p>
+
+    <h4>Touchpad</h4>
+    <label class="field">Hassasiyet <input type="range" id="sens" min="1" max="5" step="0.5" value="2.5"></label>
+
+    <h4>Ekran</h4>
+    <label class="opt chk"><span>Saat ve müzik ekranında ekran hep açık kalsın</span><input type="checkbox" id="optKeepOn"></label>
+    <p class="muted">Kapalıysa telefonun kendi ekran zaman aşımı geçerli olur (pil tasarrufu).</p>
+
+    <h4>Bağlantı</h4>
+    <div class="opt"><span>Bağlı bilgisayar</span><b id="pcAd" class="pc-ad">—</b></div>
+    <p class="muted" id="secureInfo"></p>
+    <button class="btn-line" id="changePin">PIN'i değiştir</button>
+    <h4>Hakkında</h4>
+    <div class="hakkinda"><img src="logo-isaret.png" alt="RAHA Kumanda"><div><b>RAHA Kumanda</b><small id="surumBilgi">Ön sürüm</small></div></div>
+    <button class="btn-gold" id="closeSettings">Kapat</button>
+  </div>
+</div>
+
+<!-- Saat özelleştirme: yan panel, saat arkada canlı değişir -->
+<div class="modal clear" id="clockSheet" hidden>
+  <div class="sheet side">
+    <div class="sh-head"><h3>Saati özelleştir</h3><button class="sh-x" data-close aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+    <h4>Stil</h4>
+    <div class="seg" id="ccStyle"><button data-v="dijital">Dijital</button><button data-v="analog">Analog</button><button data-v="kart">Kart</button></div>
+    <h4>Yazı tipi</h4>
+    <div class="font-grid" id="ccFont"></div>
+    <div class="rng"><span>Kalınlık</span><input type="range" id="ccWeight" min="100" max="900" step="100"><b id="ccWeightV"></b></div>
+    <div class="rng"><span>Boyut</span><input type="range" id="ccSize" min="60" max="130" step="5"><b id="ccSizeV"></b></div>
+    <div class="rng"><span>Harf aralığı</span><input type="range" id="ccSpace" min="-8" max="20" step="1"><b id="ccSpaceV"></b></div>
+    <h4>Renk</h4>
+    <div class="swatches" id="ccColor"></div>
+    <div class="rng"><span>Parlama</span><input type="range" id="ccGlow" min="0" max="100" step="5"><b id="ccGlowV"></b></div>
+    <h4>Arka plan</h4>
+    <div class="seg" id="ccBg"><button data-v="degrade">Degrade</button><button data-v="siyah">Siyah</button><button data-v="lacivert">Lacivert</button><button data-v="renkli">Renkli</button></div>
+    <h4>Gösterilenler</h4>
+    <label class="opt chk"><span>24 saat</span><input type="checkbox" id="ccH24"></label>
+    <label class="opt chk"><span>Saniye (rakam)</span><input type="checkbox" id="ccSecNum"></label>
+    <label class="opt chk"><span>Saniye çizgisi / ibresi</span><input type="checkbox" id="ccSec"></label>
+    <label class="opt chk"><span>Tarih</span><input type="checkbox" id="ccDate"></label>
+    <label class="opt chk"><span>RAHA Kumanda logosu</span><input type="checkbox" id="ccLogo"></label>
+    <label class="opt chk"><span>Çalan müzik</span><input type="checkbox" id="ccMusic"></label>
+    <label class="opt chk"><span>Hava durumu</span><input type="checkbox" id="ccHava"></label>
+    <label class="opt chk"><span>PC durumu paneli</span><input type="checkbox" id="ccPc"></label>
+    <label class="opt chk"><span>Hareketli ışıklar</span><input type="checkbox" id="ccLights"></label>
+    <label class="opt chk"><span>Otomatik gece modu (22:00 – 07:00)</span><input type="checkbox" id="ccAutoNight"></label>
+    <button class="btn-line" id="ccReset">Varsayılana dön</button>
+  </div>
+</div>
+
+<div class="modal" id="havaSheet" hidden>
+  <form class="sheet" id="havaForm">
+    <div class="sh-head"><h3>Hava durumu</h3><button type="button" class="sh-x" data-close aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+    <label class="field">Şehir veya ilçe <input id="havaCity" maxlength="60" placeholder="ör. Kayseri" autocomplete="off"></label>
+    <button class="btn-gold" type="submit">Kaydet</button>
+  </form>
+</div>
+
+<div class="modal" id="addSheet" hidden>
+  <form class="sheet" id="addForm">
+    <div class="sh-head"><h3>Yeni kısayol</h3><button type="button" class="sh-x" data-close aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+    <label class="field">Ad <input id="addName" maxlength="40" placeholder="ör. Spotify" autocomplete="off"></label>
+    <label class="field">Açılacak şey <input id="addTarget" maxlength="500" placeholder="Uygulama adı, web adresi ya da dosya yolu" autocomplete="off"></label>
+    <p class="muted">Örnekler: <b>Spotify</b> · <b>https://netflix.com</b> · <b>C:\Oyunlar\oyun.exe</b></p>
+    <span class="field">İkon</span>
+    <div class="icon-pick" id="addIcons"></div>
+    <button class="btn-gold" type="submit">Ekle</button>
+    <p class="err" id="addErr"></p>
+  </form>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<div class="ntf" id="ntf" hidden><i class="ntf-ic" id="ntfIc"></i><span class="ntf-txt"><b id="ntfApp"></b><span class="ntf-msg"><span id="ntfMsg"></span></span></span></div>
+
+<div class="heat" id="heat" hidden>
+  <div class="heat-box"><span class="heat-ic">!</span><b id="heatT">GPU 88°C</b><span>Ekran kartı çok ısındı</span><small>Dokun: 5 dakika sustur</small></div>
+</div>
+
+<div class="tdone" id="tdone" hidden><div class="tdone-box"><b id="tdoneTxt"></b><small id="tdoneSub">Dokunarak kapat</small></div></div>
+
+<div class="vplay" id="vplay" hidden>
+  <div class="vplay-bar">
+    <b id="vpTitle">Video</b>
+    <button id="vpPc" type="button">PC'de devam et</button>
+    <button id="vpOut" type="button" hidden>YouTube'da aç</button>
+    <button class="vplay-x" id="vpClose" type="button" aria-label="Kapat"><span data-ik="kapatX"></span></button>
+  </div>
+  <div class="vplay-box" id="vpBox"></div>
+</div>
+
+<!-- Büyük mikrofon düğmesi -->
+<div class="micbig" id="micBig" hidden data-st="on">
+  <button class="micbig-x" id="micBigX" aria-label="Kapat"><span data-ik="kapatX"></span></button>
+  <button class="micbig-b" id="micBigB"><span class="micbig-ic" data-ik="mikrofon"></span><b id="micBigT">MİK AÇIK</b><small id="micBigS">Dokun: kapat</small></button>
+</div>
+<!-- Zamanlayıcı geri sayımı (her ekranda küçük) -->
+<button class="zm-chip" id="zmChip" hidden><span data-ik="ay"></span><b id="zmChipT"></b></button>
+<script src="ikonlar.js"></script>
+<script src="piksel.js"></script>
+<script src="ortam.js"></script>
+<script src="sahne.js"></script>
+<script src="uygulama.js"></script>
+</body>
+</html>

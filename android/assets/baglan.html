@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>RAHA Kumanda · Bağlan</title>
+<script src="uyum.js"></script>
+<style>
+:root{--gold:#EEB92B;--gold-d:#d9a514;--ink:#1d1f23;--bg:#1c1e22;--card:#26292e;--card2:#2e3238;--line:#383c43;--t:#f2f3f5;--mut:#9aa0a8;--ok:#34d399;--err:#ff7a6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;font-family:"Segoe UI Variable Text","Segoe UI",Roboto,system-ui,sans-serif;color:var(--t);background:var(--bg);overflow:hidden}
+body::before{content:"";position:fixed;inset:-20%;background:radial-gradient(ellipse 50% 40% at 50% 22%,rgba(238,185,43,.16),rgba(238,185,43,0) 70%);pointer-events:none}
+.wrap{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px 20px calc(24px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;overflow-y:auto}
+.brand{display:flex;flex-direction:column;align-items:center;gap:6px}
+.brand img{width:min(46vw,190px);height:auto;filter:drop-shadow(0 8px 24px rgba(0,0,0,.45))}
+.side{width:100%;display:flex;flex-direction:column;gap:12px}
+h1{margin:0;font-size:21px;font-weight:700;text-align:center}
+.st{margin:0;color:var(--mut);text-align:center;font-size:14.5px;line-height:1.5;min-height:22px}
+.msg{margin:0;color:#ffd2cc;background:rgba(255,122,107,.12);border:1px solid rgba(255,122,107,.35);border-radius:14px;padding:11px 14px;font-size:13.5px;line-height:1.45}
+/* radar */
+.radar{position:relative;width:86px;height:86px;margin:2px auto 4px}
+.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--gold);opacity:0;animation:dalga 2.4s ease-out infinite}
+.radar i:nth-child(2){animation-delay:.8s}.radar i:nth-child(3){animation-delay:1.6s}
+.radar b{position:absolute;left:50%;top:50%;width:16px;height:16px;margin:-8px;border-radius:50%;background:var(--gold);box-shadow:0 0 18px rgba(238,185,43,.7)}
+.radar.dur i{animation:none}.radar.dur b{background:var(--mut);box-shadow:none}
+@keyframes dalga{0%{transform:scale(.2);opacity:.9}100%{transform:scale(1);opacity:0}}
+.list{display:flex;flex-direction:column;gap:8px}
+.pc{display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--card);color:var(--t);font:inherit;text-align:left;animation:gir .35s both}
+.pc .ic{width:42px;height:42px;border-radius:12px;background:rgba(238,185,43,.14);display:grid;place-items:center;flex:none}
+.pc .ic svg{width:24px;height:24px;stroke:var(--gold)}
+.pc span{flex:1;min-width:0;display:flex;flex-direction:column}
+.pc b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pc small{color:var(--mut);font-size:12.5px;margin-top:2px}
+.pc em{font-style:normal;font-weight:700;font-size:14px;color:var(--ink);background:var(--gold);border-radius:20px;padding:7px 14px}
+.pc:active{background:var(--card2)}
+@keyframes gir{from{opacity:0;transform:translateY(8px)}}
+.yardim{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.adim{display:flex;gap:12px;align-items:flex-start;font-size:14px;line-height:1.45}
+.adim b{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:var(--ink);font-size:13px;display:grid;place-items:center}
+.btns{display:flex;gap:8px}
+button.ana{flex:1;padding:14px;border-radius:14px;border:0;background:var(--gold);color:var(--ink);font:inherit;font-weight:700;font-size:15px}
+button.ana:active{background:var(--gold-d)}
+button.cizgi{flex:1;padding:13px;border-radius:14px;border:1px solid var(--line);background:transparent;color:var(--t);font:inherit;font-size:14px}
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 16px}
+summary{list-style:none;padding:14px 0;font-size:14px;color:var(--mut);display:flex;justify-content:space-between}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"›";transform:rotate(90deg);font-size:18px;line-height:1}
+details[open] summary::after{transform:rotate(-90deg)}
+form{display:flex;gap:8px;padding-bottom:14px}
+input{flex:1;min-width:0;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--t);font:inherit;font-size:16px;outline:none}
+input:focus{border-color:var(--gold)}
+form button{padding:0 18px;border-radius:12px;border:0;background:var(--gold);color:var(--ink);font:inherit;font-weight:700}
+.alt{color:#6f757d;font-size:11.5px;text-align:center;margin:0}
+[hidden]{display:none!important}
+@media (orientation:landscape) and (min-width:600px){
+  .wrap{flex-direction:row;max-width:900px;gap:48px}
+  .brand{flex:0 0 36%}
+  .brand img{width:min(30vw,240px)}
+  .side{flex:1;max-width:440px}
+}
+@media (orientation:landscape) and (max-height:480px){.wrap{justify-content:flex-start}.radar{width:60px;height:60px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img src="logo-koyu.png" alt="RAHA Kumanda"></div>
+  <div class="side">
+    <h1 id="baslik">Bilgisayarına bağlan</h1>
+    <div class="radar" id="radar"><i></i><i></i><i></i><b></b></div>
+    <p class="st" id="st">Aynı Wi-Fi'deki bilgisayar aranıyor…</p>
+    <p class="msg" id="msg" hidden></p>
+    <div class="list" id="list"></div>
+    <div class="yardim" id="yardim" hidden>
+      <div class="adim"><b>1</b><span>Bilgisayarda <strong>RAHA Kumanda</strong> açık olsun (saatin yanında sarı simgesi görünür).</span></div>
+      <div class="adim"><b>2</b><span>Telefon ve bilgisayar <strong>aynı Wi-Fi</strong> ağına bağlı olsun.</span></div>
+      <div class="adim"><b>3</b><span>Aşağıdan <strong>Tekrar ara</strong>'ya dokun.</span></div>
+    </div>
+    <div class="btns" id="btns" hidden>
+      <button class="ana" id="again">Tekrar ara</button>
+      <button class="cizgi" id="baska" hidden>Başka PC seç</button>
+    </div>
+    <details id="elle">
+      <summary>Adresi elle gir</summary>
+      <form id="f"><input id="ip" placeholder="ör. 192.168.1.107" inputmode="decimal" autocomplete="off"><button>Bağlan</button></form>
+    </details>
+    <p class="alt" id="surum">RAHA Kumanda</p>
+  </div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const APP = window.RahaApp || null;
+// Hash biçimleri:  c:  = kayıtlı PC'ye bağlanılıyor   a:eskiIP|mesaj = bağlantı koptu, aynı PC aranır   başka metin = uyarı
+const raw = decodeURIComponent(location.hash.slice(1) || '');
+let mod = raw.startsWith('c:') ? 'baglan' : raw.startsWith('a:') ? 'otomatik' : 'kur';
+const mesaj = mod === 'otomatik' ? raw.slice(raw.indexOf('|') + 1) : mod === 'kur' ? raw : '';
+let retry = 0, aramaZaman = null;
+try { $('#surum').textContent = 'RAHA Kumanda ' + (APP.appVersion ? 'v' + APP.appVersion() : ''); } catch {}
+try { const s = APP.savedServer(); if (s) $('#ip').value = s.replace(/^https?:\/\//, '').replace(':8443', ''); } catch {}
+function goster(el, on) { $(el).hidden = !on; }
+function durum(baslik, st, radarAcik) { $('#baslik').textContent = baslik; $('#st').textContent = st; $('#radar').hidden = !radarAcik; }
+function uyar(m) { $('#msg').textContent = m; goster('#msg', !!m); }
+if (mesaj) uyar(mesaj);
+
+// 1) Kayıtlı bilgisayara hızlı deneme (siyah ekranda beklemek yok)
+function baglan() {
+  durum('Bağlanılıyor…', 'Bilgisayarına ulaşılıyor', true);
+  goster('#btns', false); goster('#yardim', false); $('#list').innerHTML = '';
+  try { APP.probe(); } catch { scan(); }
+}
+window.onProbe = ok => {
+  if (ok) { durum('Bağlanılıyor…', 'Bilgisayar bulundu, açılıyor', true); APP.openSaved(); return; }
+  mod = 'otomatik';
+  uyar('');
+  scan('Bilgisayarına ulaşılamadı. Adresi değişmiş olabilir, ağda aranıyor…');
+};
+
+// 2) Ağda arama
+function scan(st) {
+  clearTimeout(aramaZaman);
+  durum('Bilgisayarına bağlan', st || 'Aynı Wi-Fi\'deki bilgisayar aranıyor…', true);
+  goster('#btns', false); goster('#yardim', false); $('#list').innerHTML = '';
+  try { APP.scan(); } catch { durum('Bilgisayarına bağlan', 'Arama kullanılamıyor, adresi elle gir.', false); $('#elle').open = true; }
+}
+const PC_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>';
+window.onScan = list => {
+  goster('#btns', true);
+  goster('#baska', false);
+  if (!list.length) {
+    durum('Bilgisayar bulunamadı', 'Şunları kontrol et:', false);
+    goster('#yardim', true);
+    if (mod === 'otomatik' && retry++ < 20) { $('#st').textContent = 'Şunları kontrol et (15 sn sonra yeniden aranacak):'; aramaZaman = setTimeout(scan, 15000); }
+    return;
+  }
+  durum(list.length === 1 ? 'Bilgisayarın bulundu' : 'Bilgisayar seç', list.length === 1 ? 'Bağlanmak için dokun' : 'Bağlanmak istediğine dokun', false);
+  for (const pc of list) {
+    const b = document.createElement('button'); b.className = 'pc';
+    b.innerHTML = '<div class="ic">' + PC_SVG + '</div><span><b></b><small></small></span><em>Bağlan</em>';
+    b.querySelector('b').textContent = pc.host; b.querySelector('small').textContent = pc.ip;
+    b.onclick = () => go(pc.ip, false); $('#list').appendChild(b);
+  }
+  // koptuktan sonra tek PC bulunduysa (adresi değişmiş de olsa) kendiliğinden bağlan
+  if (list.length === 1 && (mod === 'otomatik' || (mod === 'kur' && !mesaj))) go(list[0].ip, mod === 'otomatik');
+};
+function go(ip, oto) {
+  clearTimeout(aramaZaman);
+  durum('Bağlanılıyor…', ip, true);
+  const err = oto && APP.reconnect ? APP.reconnect(ip) : APP.connect(ip);
+  if (err) { uyar(err); durum('Bilgisayarına bağlan', '', false); goster('#btns', true); }
+}
+$('#f').onsubmit = e => { e.preventDefault(); const v = $('#ip').value.trim(); if (v) go(v, false); };
+$('#again').onclick = () => { retry = 0; uyar(''); scan(); };
+$('#baska').onclick = () => { mod = 'kur'; scan(); };
+if (mod === 'baglan') baglan(); else scan();
+</script>
+</body>
+</html>

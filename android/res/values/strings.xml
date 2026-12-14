@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="k_raha">RAHA\'ya konuş</string>
+    <string name="k_raha_uzun">RAHA\'ya sesli komut ver</string>
+    <string name="k_oynat">Oynat / Duraklat</string>
+    <string name="k_sonraki">Sonraki şarkı</string>
+    <string name="w_aciklama">PC\'de çalan şarkı, ses ve mikrofon</string>
+    <string name="d_aciklama">Tek dokunuşla PC\'ye dosya gönder</string>
+</resources>

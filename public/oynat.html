@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="referrer" content="strict-origin">
+<title>RAHA · Video</title>
+<link rel="preconnect" href="https://www.youtube-nocookie.com">
+<link rel="preconnect" href="https://www.youtube.com">
+<link rel="preconnect" href="https://i.ytimg.com">
+<link rel="preconnect" href="https://www.google.com">
+<link rel="stylesheet" href="oynat.css">
+</head>
+<body>
+  <div id="box"></div>
+  <div id="tap"></div>
+  <div id="wait"><i></i><span id="waitTxt">PC'deki video alınıyor…</span></div>
+  <div id="ui">
+    <div class="top">
+      <button id="back" aria-label="Geri"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <b id="title"></b>
+      <button id="q" class="txt">480p</button>
+      <button id="pc" class="txt">PC'de devam et</button>
+      <button id="out" class="txt" hidden>YouTube'da aç</button>
+    </div>
+    <div class="bottom">
+      <span id="cur">0:00</span>
+      <div id="bar"><i id="fill"></i></div>
+      <span id="dur">0:00</span>
+    </div>
+    <div class="mid">
+      <button id="rw" aria-label="10 sn geri"><svg viewBox="0 0 24 24"><path d="M11 6L5 12l6 6M19 6l-6 6 6 6"/></svg></button>
+      <button id="pp" class="big" aria-label="Oynat / duraklat"><svg viewBox="0 0 24 24" id="ppIc"><path d="M8 5v14l11-7z" fill="currentColor" stroke="none"/></svg></button>
+      <button id="ff" aria-label="10 sn ileri"><svg viewBox="0 0 24 24"><path d="M13 6l6 6-6 6M5 6l6 6-6 6"/></svg></button>
+    </div>
+  </div>
+<script src="oynat.js"></script>
+</body>
+</html>

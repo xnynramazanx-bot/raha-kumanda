@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="raha" android:enabled="true" android:icon="@drawable/k_raha"
+        android:shortcutShortLabel="@string/k_raha" android:shortcutLongLabel="@string/k_raha_uzun">
+        <intent android:action="android.intent.action.VIEW" android:data="rahakumanda://raha"
+            android:targetPackage="com.noyan.rahakumanda" android:targetClass="com.noyan.rahakumanda.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="play_pause" android:enabled="true" android:icon="@drawable/k_oynat"
+        android:shortcutShortLabel="@string/k_oynat" android:shortcutLongLabel="@string/k_oynat">
+        <intent android:action="android.intent.action.VIEW" android:data="rahakumanda://play_pause"
+            android:targetPackage="com.noyan.rahakumanda" android:targetClass="com.noyan.rahakumanda.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="next" android:enabled="true" android:icon="@drawable/k_sonraki"
+        android:shortcutShortLabel="@string/k_sonraki" android:shortcutLongLabel="@string/k_sonraki">
+        <intent android:action="android.intent.action.VIEW" android:data="rahakumanda://next"
+            android:targetPackage="com.noyan.rahakumanda" android:targetClass="com.noyan.rahakumanda.MainActivity" />
+    </shortcut>
+</shortcuts>

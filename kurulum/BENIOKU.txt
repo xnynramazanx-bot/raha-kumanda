@@ -1,0 +1,52 @@
+=========================================
+  RAHA KUMANDA  ·  Sürüm 3.0 (ön sürüm)
+=========================================
+
+Eski tablet ya da telefonunu bilgisayarının kumandasına ve
+akıllı masa ekranına çevirir.
+
+
+1) BİLGİSAYARA KURULUM
+----------------------
+- "RAHA-Kumanda-Kurulum.exe" dosyasını çalıştır, "Kur"a bas.
+- Windows "bilgisayarınız korundu" derse: "Ek bilgi" > "Yine de çalıştır".
+- İlk açılışta Windows Güvenlik Duvarı izin sorarsa
+  "Özel ağlar" işaretli olarak "Erişime izin ver"e bas.
+- Kurulunca saatin yanında RAHA Kumanda simgesi çıkar.
+  Simgeye çift tıkla: bağlantı adresi ve 6 haneli PIN görünür.
+
+
+2) TELEFON / TABLETE KURULUM
+----------------------------
+- Kurulum klasöründeki "RAHA-Kumanda.apk" dosyasını telefona at
+  ve kur ("Bilinmeyen kaynaklara izin ver" diye sorarsa izin ver).
+- Telefon ve bilgisayar AYNI Wi-Fi ağında olmalı.
+- Uygulamayı aç: bilgisayarını kendisi bulur, "Bağlan"a dokun.
+- Bilgisayardaki 6 haneli PIN'i gir. Bu kadar!
+
+
+3) KULLANIM
+-----------
+Saat ........ Masa saati, hava durumu, PC sıcaklığı.
+              Saate dokun > "Özelleştir": renk, yazı tipi, stil.
+Kumanda ..... Ses, parlaklık, uygulama kısayolları, güç.
+Müzik ....... Çalan şarkı dev ekranda; tür seç, geç, durdur.
+Sahne ....... Müzikle oynayan piksel manzaralar.
+Oyun ........ FPS, ekran kartı sıcaklığı ve kullanımı.
+PC Ekranı ... Tablet ikinci ekran olur, dokunarak kontrol et.
+Touchpad .... Telefonu fare gibi kullan.
+Dosya ....... Kumanda > "PC'ye gönder" ile fotoğraf/dosya gönder.
+Ayarlar ..... Kumanda ekranında sağ üstteki dişli.
+
+
+4) SORUN ÇÖZME
+--------------
+- Bağlanmıyor: Bilgisayarda simge var mı? Aynı Wi-Fi'de misin?
+  Uygulamada "Tekrar ara"ya dokun.
+- PIN'i unuttum: Saatin yanındaki simgeye çift tıkla.
+- Simge yok: Başlat menüsünden "RAHA Kumanda"yı aç.
+
+
+5) KALDIRMA
+-----------
+Ayarlar > Uygulamalar > RAHA Kumanda > Kaldır.
