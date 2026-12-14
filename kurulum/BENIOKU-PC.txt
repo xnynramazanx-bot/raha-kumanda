@@ -1,0 +1,37 @@
+RAHA KUMANDA - BİLGİSAYAR KURULUMU
+==================================
+
+1) KUR
+   "RAHA Kumanda Kurulum.exe"yi aç, "Kur"a bas.
+   Windows "Bilgisayarınız korundu" derse:
+   "Ek bilgi" > "Yine de çalıştır".
+
+2) AÇ
+   Masaüstündeki "RAHA Kumanda"ya çift tıkla.
+   Önüne bir pencere gelir. Orada şunlar yazar:
+   - PIN     : 6 haneli şifre (örnek: 482915)
+   - Adres   : bilgisayarın IP'si (örnek: 192.168.1.106)
+   Güvenlik Duvarı sorarsa "Erişime izin ver"e bas.
+
+3) TELEFONDAN BAĞLAN
+   Telefonla bilgisayar AYNI Wi-Fi'de olsun.
+   Telefonda RAHA Kumanda'yı aç:
+   - Bilgisayarını listede görürsün, "Bağlan"a dokun.
+   - PIN'i ekrandaki tuşlarla gir. Bitti!
+   Listede çıkmazsa: "Adresi elle gir"e dokun,
+   penceredeki adresi (IP) yaz, "Bağlan"a bas.
+
+
+PIN'İ / IP'Yİ UNUTTUM
+---------------------
+Saatin yanındaki RAHA simgesine çift tıkla
+(ya da masaüstündeki "RAHA Kumanda"ya tekrar tıkla).
+Aynı pencere PIN ve IP ile tekrar açılır.
+
+"ÇOK FAZLA YANLIŞ PIN" DİYOR
+----------------------------
+1 dakika bekle, PIN'i pencereden bakıp tekrar gir.
+
+KALDIRMAK
+---------
+Başlat menüsü > RAHA Kumanda > "RAHA Kumanda'yı Kaldır".

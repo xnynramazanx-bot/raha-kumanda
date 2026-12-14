@@ -61,7 +61,7 @@ async function api(path, body, opts = {}) {
     body: body === undefined ? undefined : opts.raw ? body : JSON.stringify(body)
   });
   const d = await r.json().catch(() => ({}));
-  if (r.status === 401 || r.status === 429) { askPin(d.error); throw new Error('PIN gerekli'); }
+  if (r.status === 401 || r.status === 429) { if (pin) { pin = ''; store.set('pin', ''); } askPin(d.error); throw new Error('PIN gerekli'); } // yanlış PIN'i tekrar tekrar gönderme
   if (!r.ok) throw new Error(d.error || 'Hata ' + r.status);
   return d;
 }
@@ -91,7 +91,7 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'Enter') { e.preventDefault(); $('#pinForm').requestSubmit(); }
 });
 $('#pinForm').addEventListener('submit', async e => {
-  e.preventDefault(); pin = $('#pinInput').value.trim(); store.set('pin', pin);
+  e.preventDefault(); const yeni = $('#pinInput').value.trim(); if (!yeni) return; pin = yeni; store.set('pin', pin);
   try { await refreshState(true); $('#pinModal').hidden = true; $('#pinErr').textContent = ''; toast('Bağlandı'); }
   catch (er) { if (!$('#pinErr').textContent || er.message !== 'PIN gerekli') $('#pinErr').textContent = 'PIN yanlış ya da PC kapalı.'; $('#pinInput').value = ''; }
 });

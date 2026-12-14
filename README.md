@@ -29,11 +29,14 @@
 
 ## Kurulum
 
-1. **Bilgisayar:** **💻 Bilgisayar için indir**'e bas. ZIP'e sağ tıkla → **Tümünü ayıkla**. Açılan klasörde **RAHA Kumanda**'ya çift tıkla; ekranda PIN çıkar.
-2. **Telefon / tablet:** **📱 Telefon / tablet için indir**'e bas ve inen dosyayı kur.
-3. **Bağlan:** Aynı Wi-Fi'de uygulamayı aç, **Bağlan**'a dokun, PIN'i gir.
+ZIP'in içinde iki klasör var:
 
-> Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**. Kaldırmak için klasördeki **RAHA Kumanda'yı Kaldır**'a çift tıkla.
+- **PC** → `RAHA Kumanda Kurulum.exe`: aç, **Kur**'a bas. Masaüstüne **RAHA Kumanda** gelir; tıklayınca PIN ve IP ekranda çıkar.
+- **Android** → `RAHA-Kumanda.apk`: telefona/tablete kur.
+
+Telefonla bilgisayar aynı Wi-Fi'de olsun; uygulamada **Bağlan**'a dokun ve PIN'i gir. Her klasörde kısa bir **BENIOKU.txt** var.
+
+> Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**.
 
 ## Güvenlik
 
@@ -49,7 +52,7 @@
 | `public/` | Telefonda açılan arayüz (HTML/CSS/JS) |
 | `exe/` | Tepsi uygulaması ve Windows yardımcısı (C#) |
 | `android/` | Android WebView uygulaması (Gradle'sız derleme) |
-| `kurulum/` | Dağıtım ZIP'i ve kaldırma programı |
+| `kurulum/` | Inno Setup kurulum betiği ve dağıtım ZIP'i |
 
 **Gerekenler:** Windows 10/11, [Node.js](https://nodejs.org) 18+, .NET Framework 4 (Windows'ta hazır gelir).
 
@@ -58,7 +61,7 @@ node server.js            # sunucuyu başlat
 .\EXE_YAP.bat             # tepsi uygulamasını derle
 .\exe\yardimci-derle.bat  # Windows yardımcısını derle
 .\APK_YAP.bat             # Android uygulamasını derle (Android SDK araçları gerekir)
-.\KURULUM_YAP.bat         # dağıtım ZIP'ini üret (RAHA-Kumanda.zip)
+.\KURULUM_YAP.bat         # dağıtım ZIP'ini üret (Inno Setup 6 gerekir)
 ```
 
 - **Oyun modu FPS ölçümü** için Intel [PresentMon](https://github.com/GameTechDev/PresentMon) (MIT) gerekir; `PresentMon.exe`'yi `araclar/` klasörüne koy.

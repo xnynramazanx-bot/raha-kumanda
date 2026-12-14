@@ -1,25 +1,55 @@
-﻿RAHA KUMANDA - NASIL KURULUR?
-=============================
+﻿RAHA KUMANDA - BİLGİSAYAR KURULUMU
+==================================
 
-1. BİLGİSAYAR
-   "RAHA-Kumanda.zip"e sağ tıkla > "Tümünü ayıkla" > "Ayıkla".
-   Açılan klasörde "RAHA Kumanda"ya çift tıkla.
-   Ekranda 6 haneli bir PIN çıkar.
+1) KUR
+   "RAHA Kumanda Kurulum.exe"yi aç, "Kur"a bas.
+   Windows "Bilgisayarınız korundu" derse:
+   "Ek bilgi" > "Yine de çalıştır".
 
-2. TELEFON
-   "android" klasöründeki "RAHA-Kumanda.apk"yı telefona kur.
+2) AÇ
+   Masaüstündeki "RAHA Kumanda"ya çift tıkla.
+   Önüne bir pencere gelir. Orada şunlar yazar:
+   - PIN     : 6 haneli şifre (örnek: 482915)
+   - Adres   : bilgisayarın IP'si (örnek: 192.168.1.106)
+   Güvenlik Duvarı sorarsa "Erişime izin ver"e bas.
 
-3. BAĞLAN
-   Telefonla bilgisayar aynı Wi-Fi'de olsun.
-   Uygulamayı aç, "Bağlan"a dokun, PIN'i gir. Bitti!
+3) TELEFONDAN BAĞLAN
+   Telefonla bilgisayar AYNI Wi-Fi'de olsun.
+   Telefonda RAHA Kumanda'yı aç:
+   - Bilgisayarını listede görürsün, "Bağlan"a dokun.
+   - PIN'i ekrandaki tuşlarla gir. Bitti!
+   Listede çıkmazsa: "Adresi elle gir"e dokun,
+   penceredeki adresi (IP) yaz, "Bağlan"a bas.
 
 
-SORUN OLURSA
-------------
-- Windows uyarı verirse: "Ek bilgi" > "Yine de çalıştır".
-- PIN'i unuttun mu? Saatin yanındaki RAHA simgesine çift tıkla.
-- Bağlanmıyor mu? İkisi aynı Wi-Fi'de mi? "Tekrar ara"ya dokun.
+PIN'İ / IP'Yİ UNUTTUM
+---------------------
+Saatin yanındaki RAHA simgesine çift tıkla
+(ya da masaüstündeki "RAHA Kumanda"ya tekrar tıkla).
+Aynı pencere PIN ve IP ile tekrar açılır.
 
-KALDIRMAK İÇİN
---------------
-Klasördeki "RAHA Kumanda'yı Kaldır"a çift tıkla.
+"ÇOK FAZLA YANLIŞ PIN" DİYOR
+----------------------------
+1 dakika bekle, PIN'i pencereden bakıp tekrar gir.
+
+KALDIRMAK
+---------
+Başlat menüsü > RAHA Kumanda > "RAHA Kumanda'yı Kaldır".
+
+
+RAHA KUMANDA - TELEFON / TABLET KURULUMU
+========================================
+
+1) "RAHA-Kumanda.apk" dosyasını telefona at
+   (kablo, WhatsApp, Drive... hangisi kolaysa).
+
+2) Telefonda dosyaya dokun, "Yükle"ye bas.
+   "Bilinmeyen uygulamalara izin ver" diye sorarsa:
+   "Ayarlar" > izin ver > geri dön > "Yükle".
+
+3) Uygulamayı aç. Bilgisayardaki RAHA Kumanda
+   açık ve aynı Wi-Fi'de olmalı.
+   Bilgisayarını görünce "Bağlan"a dokun,
+   bilgisayardaki pencerede yazan PIN'i gir.
+
+Eski sürüm yüklüyse üstüne kur, ayarların kaybolmaz.

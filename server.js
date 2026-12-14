@@ -644,31 +644,36 @@ function hostOk(req) {
   if (h === 'localhost' || h === pc || h.startsWith(pc + '.')) return true; // NOYAN, noyan.local, Tailscale adı
   return /^\d{1,3}(\.\d{1,3}){3}$/.test(h) || /^[0-9a-f:]+$/.test(h);
 }
-// Tüm ağdan toplam yanlış PIN sınırı: farklı adreslerden deneyerek 5 hak sınırını aşmayı engeller
-const genelHata = { n: 0, at: 0 };
-const fails = new Map(); // ip -> { n, until }
+// Yanlış PIN sınırı: yalnızca FARKLI yanlış PIN'ler sayılır. Uygulama eski/kayıtlı PIN'le arka arkaya istek
+// atınca (saat, müzik, sıcaklık…) aynı PIN tekrar tekrar sayılıp cihaz kilitleniyordu; tahmin etmek ise farklı PIN gerektirir.
+const HAK = 10, KILIT_DK = 1;
+const genelHata = { pins: new Set(), at: 0 }; // tüm ağ: farklı adreslerden tahmin denemelerine karşı
+const fails = new Map(); // ip -> { pins:Set, until }
 const knownDevices = new Set();
 function checkPin(req) {
   const ip = req.socket.remoteAddress;
   const yerel = /^(::1|(::ffff:)?127\.)/.test(String(ip));
   const f = yerel ? null : fails.get(ip);
   if (f && f.until > Date.now()) return { blocked: Math.ceil((f.until - Date.now()) / 60000) };
-  if (Date.now() - genelHata.at > 15 * 60000) genelHata.n = 0;
-  if (genelHata.n >= 25 && !knownDevices.has(ip)) return { blocked: 15 }; // bilinen cihazlar etkilenmez
-  const given = Buffer.from(String(req.headers['x-pin'] || '').padEnd(32).slice(0, 32));
-  const ok = req.headers['x-pin'] && crypto.timingSafeEqual(given, Buffer.from(String(config.pin).padEnd(32).slice(0, 32)));
+  if (Date.now() - genelHata.at > 15 * 60000) genelHata.pins.clear();
+  if (genelHata.pins.size >= 50 && !knownDevices.has(ip)) return { blocked: 15 }; // bilinen cihazlar etkilenmez
+  const verilen = String(req.headers['x-pin'] || '');
+  const given = Buffer.from(verilen.padEnd(32).slice(0, 32));
+  const ok = verilen && crypto.timingSafeEqual(given, Buffer.from(String(config.pin).padEnd(32).slice(0, 32)));
   if (ok) {
     fails.delete(ip);
     if (!knownDevices.has(ip)) { knownDevices.add(ip); console.log(`[Güvenlik] Cihaz bağlandı: ${ip.replace(/^::ffff:/, '')}`); }
     return { ok: true };
   }
-  if (yerel) return { ok: false, left: 5 }; // bu PC'den gelen yanlış PIN kilitlemez
-  genelHata.n++; genelHata.at = Date.now();
-  if (genelHata.n === 25) console.log('[Güvenlik] Ağdan çok sayıda yanlış PIN denendi; yeni cihazlar 15 dakika engellendi.');
-  const n = (f && f.until <= Date.now() && f.n >= 5 ? 0 : f?.n || 0) + 1;
-  fails.set(ip, { n, until: n >= 5 ? Date.now() + 10 * 60000 : 0 });
-  if (n >= 5) console.log(`[Güvenlik] ${ip.replace(/^::ffff:/, '')} 5 kez yanlış PIN girdi, 10 dakika engellendi.`);
-  return { ok: false, left: Math.max(0, 5 - n) };
+  if (yerel || !verilen) return { ok: false, left: HAK }; // bu PC'den gelen ya da boş PIN kilitlemez
+  const k = crypto.createHash('sha256').update(verilen).digest('hex');
+  const kayit = f && f.until <= Date.now() && f.pins.size >= HAK ? null : f; // kilit bittiyse sıfırdan
+  const pins = kayit ? kayit.pins : new Set();
+  pins.add(k); genelHata.pins.add(k); genelHata.at = Date.now();
+  const kilit = pins.size >= HAK;
+  fails.set(ip, { pins, until: kilit ? Date.now() + KILIT_DK * 60000 : 0 });
+  if (kilit) console.log(`[Güvenlik] ${ip.replace(/^::ffff:/, '')} ${HAK} farklı yanlış PIN denedi, ${KILIT_DK} dakika beklemesi gerekiyor.`);
+  return { ok: false, left: Math.max(0, HAK - pins.size) };
 }
 function securityHeaders(res) {
   res.setHeader('X-Frame-Options', 'DENY');
@@ -700,7 +705,7 @@ async function handler(req, res) {
     }
     if (url.pathname.startsWith('/api/')) {
       const auth = checkPin(req);
-      if (auth.blocked) return send(res, 429, { error: `Çok fazla yanlış PIN. ${auth.blocked} dakika sonra tekrar dene.` });
+      if (auth.blocked) return send(res, 429, { error: `Çok fazla yanlış PIN. ${auth.blocked} dakika bekle.` });
       if (!auth.ok) return send(res, 401, { error: auth.left ? `PIN hatalı (${auth.left} hakkın kaldı)` : 'PIN hatalı' });
       if (url.pathname === '/api/state' && req.method === 'GET') return send(res, 200, { ...(await getState()), custom: config.ozelKisayollar.map(c => ({ ad: c.ad, ikon: c.ikon || 'yildiz' })) });
       if (url.pathname === '/api/media' && req.method === 'GET') return send(res, 200, await mediaInfo());

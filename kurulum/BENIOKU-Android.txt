@@ -1,0 +1,16 @@
+RAHA KUMANDA - TELEFON / TABLET KURULUMU
+========================================
+
+1) "RAHA-Kumanda.apk" dosyasını telefona at
+   (kablo, WhatsApp, Drive... hangisi kolaysa).
+
+2) Telefonda dosyaya dokun, "Yükle"ye bas.
+   "Bilinmeyen uygulamalara izin ver" diye sorarsa:
+   "Ayarlar" > izin ver > geri dön > "Yükle".
+
+3) Uygulamayı aç. Bilgisayardaki RAHA Kumanda
+   açık ve aynı Wi-Fi'de olmalı.
+   Bilgisayarını görünce "Bağlan"a dokun,
+   bilgisayardaki pencerede yazan PIN'i gir.
+
+Eski sürüm yüklüyse üstüne kur, ayarların kaybolmaz.

@@ -5,6 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
+using System.Net.NetworkInformation;
+using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Drawing;
 using System.IO;
 using System.Text;
@@ -29,7 +32,8 @@ public static class Program
     static DateTime startedAt;
     static int quickFails;
     static ToolStripMenuItem otoItem;
-    static bool ilkAcilis; // ZIP'ten ilk kez açıldı: kısayol koy, PIN'i büyük göster
+    static bool ilkAcilis; // ilk kez açıldı: kısayol koy, PIN'i büyük göster
+    static bool pencereGosterildi;
 
     [STAThread]
     static void Main(string[] args)
@@ -37,6 +41,7 @@ public static class Program
         exe = Application.ExecutablePath;
         sessizAcilis = Array.IndexOf(args, "/oto") >= 0; // Windows açılışında balon gösterme
         if (Array.IndexOf(args, "/kaldir") >= 0) { Application.EnableVisualStyles(); Kaldir(Path.GetDirectoryName(exe)); return; }
+        if (Array.IndexOf(args, "/kapat") >= 0) { Kapat(Path.GetDirectoryName(exe)); return; } // kurulum/kaldırma programı çağırır
         Start(Path.GetDirectoryName(exe), "\"" + exe + "\"", null);
     }
 
@@ -50,7 +55,11 @@ public static class Program
         var mx = new Mutex(true, "RAHA_Kumanda_Tepsi", out created);
         if (!created)
         {
-            MessageBox.Show("RAHA Kumanda zaten açık.\nSaatin yanındaki simgeye çift tıklayarak bağlantı bilgisini görebilirsin.", AD, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            // zaten açık: kısayola tekrar tıklanınca PIN penceresi öne gelsin
+            Application.EnableVisualStyles();
+            string p = "";
+            try { var m = Regex.Match(File.ReadAllText(Path.Combine(folder, "ayarlar.json")), "\"pin\"\\s*:\\s*\"(\\d+)\""); if (m.Success) p = m.Groups[1].Value; } catch { }
+            dir = folder; PinPencere(p, false);
             return;
         }
         Application.EnableVisualStyles();
@@ -82,7 +91,7 @@ public static class Program
         menu.Items.Add(new ToolStripMenuItem("Yeniden başlat", null, delegate { Restart(); }));
         menu.Items.Add(new ToolStripMenuItem("Kayıtları göster", null, delegate { OpenLog(); }));
         menu.Items.Add(new ToolStripMenuItem("Klasörü aç", null, delegate { Process.Start("explorer.exe", "\"" + dir + "\""); }));
-        menu.Items.Add(new ToolStripMenuItem("Kaldır…", null, delegate { try { Process.Start(Application.ExecutablePath, "/kaldir"); } catch { } }));
+        menu.Items.Add(new ToolStripMenuItem("Kaldır…", null, delegate { try { if (SetupIle()) Process.Start(Path.Combine(dir, "unins000.exe")); else Process.Start(Application.ExecutablePath, "/kaldir"); } catch { } }));
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(new ToolStripMenuItem("Kapat", null, delegate { Quit(); }));
 
@@ -92,7 +101,7 @@ public static class Program
         tray.Text = AD + " · başlatılıyor";
         tray.ContextMenuStrip = menu;
         tray.Visible = true;
-        tray.DoubleClick += delegate { ShowInfo(); };
+        tray.DoubleClick += delegate { if (ready) PinPencere(pin, false); else ShowInfo(); };
         tray.BalloonTipClicked += delegate { ShowInfo(); };
         Application.ApplicationExit += delegate { quitting = true; KillNode(); tray.Visible = false; };
 
@@ -167,7 +176,8 @@ public static class Program
         {
             ready = true; quickFails = 0;
             tray.Text = AD + " · çalışıyor";
-            if (ilkAcilis) { ilkAcilis = false; inv.BeginInvoke((MethodInvoker)IlkKurulum); }
+            if (ilkAcilis) { ilkAcilis = false; pencereGosterildi = true; inv.BeginInvoke((MethodInvoker)IlkKurulum); }
+            else if (!sessizAcilis && !pencereGosterildi) { pencereGosterildi = true; inv.BeginInvoke((MethodInvoker)delegate { PinPencere(pin, false); }); }
             else if ((DateTime.Now - startedAt).TotalMinutes > 2 || !sessizAcilis) Balloon("RAHA Kumanda çalışıyor", "Adres ve PIN için saatin yanındaki simgeye çift tıkla.", ToolTipIcon.Info);
         }
         else if (t.StartsWith("[Güvenlik]")) Balloon("RAHA Kumanda · Güvenlik", t.Substring(10).Trim(), ToolTipIcon.Warning);
@@ -259,6 +269,7 @@ public static class Program
 
     static void IlkKurulum()
     {
+        if (SetupIle()) { PinPencere(pin, false); return; } // kısayolları ve otomatik başlatmayı kurulum ayarladı
         string me = Application.ExecutablePath;
         try { Kisayol(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), AD + ".lnk"), me, AD); } catch { }
         try
@@ -271,31 +282,71 @@ public static class Program
         catch { }
         try { Kisayol(Path.Combine(dir, "RAHA Kumanda'yı Kaldır.lnk"), me, AD + " programını kaldırır", "/kaldir"); } catch { }
 
-        var f = new Form { Text = AD, ClientSize = new Size(440, 330), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen, TopMost = true, BackColor = Color.FromArgb(28, 30, 34), ForeColor = Color.FromArgb(242, 243, 245), Font = new Font("Segoe UI", 10.5f) };
-        try { f.Icon = Icon.ExtractAssociatedIcon(me); } catch { }
-        f.Controls.Add(new Label { Text = "Hazır ✓", Font = new Font("Segoe UI", 18f, FontStyle.Bold), ForeColor = Color.FromArgb(238, 185, 43), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 16, 420, 40) });
-        f.Controls.Add(new Label { Text = "Telefonda RAHA Kumanda uygulamasını aç,\n\"Bağlan\"a dokun ve bu PIN'i gir:", ForeColor = Color.FromArgb(154, 160, 168), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 60, 420, 48) });
-        f.Controls.Add(new Label { Text = pin, Font = new Font("Segoe UI", 30f, FontStyle.Bold), ForeColor = Color.FromArgb(238, 185, 43), BackColor = Color.FromArgb(38, 41, 46), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(70, 114, 300, 70) });
-        var oto = new CheckBox { Text = "Bilgisayar açılınca kendiliğinden başlasın", Checked = true, ForeColor = Color.FromArgb(154, 160, 168), Bounds = new Rectangle(70, 200, 320, 26) };
-        f.Controls.Add(oto);
-        var ok = new Button { Text = "TAMAM", Bounds = new Rectangle(120, 244, 200, 48), FlatStyle = FlatStyle.Flat, BackColor = Color.FromArgb(238, 185, 43), ForeColor = Color.FromArgb(28, 30, 34), Font = new Font("Segoe UI", 12f, FontStyle.Bold), DialogResult = DialogResult.OK };
-        ok.FlatAppearance.BorderSize = 0;
-        f.Controls.Add(ok); f.AcceptButton = ok;
-        f.Controls.Add(new Label { Text = "PIN'i sonra görmek için saatin yanındaki simgeye çift tıkla.", ForeColor = Color.FromArgb(120, 126, 134), Font = new Font("Segoe UI", 8.5f), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 300, 420, 22) });
-        f.ShowDialog();
-        if (oto.Checked != IsAuto()) ToggleAuto();
+        PinPencere(pin, true);
     }
 
-    // ---------- Kaldır: kısayolları ve otomatik başlatmayı temizler, programı kapatır; klasörü kullanıcı siler ----------
-    static void Kaldir(string klasor)
+    static string Adres()
     {
-        if (MessageBox.Show(AD + " kaldırılsın mı?\n\nKısayollar ve otomatik başlatma silinir, program kapanır.", AD, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        try
+        {
+            foreach (var ni in NetworkInterface.GetAllNetworkInterfaces())
+            {
+                if (ni.OperationalStatus != OperationalStatus.Up || ni.NetworkInterfaceType == NetworkInterfaceType.Loopback) continue;
+                var ip = ni.GetIPProperties();
+                if (ip.GatewayAddresses.Count == 0) continue; // sanal ağları atla
+                foreach (var a in ip.UnicastAddresses)
+                    if (a.Address.AddressFamily == AddressFamily.InterNetwork) return a.Address.ToString();
+            }
+        }
+        catch { }
+        return null;
+    }
+
+    /// <summary>Büyük PIN penceresi: program açılınca öne gelir. otoSor: "bilgisayar açılınca başlasın" seçeneği.</summary>
+    static void PinPencere(string pinNo, bool otoSor)
+    {
+        Color arka = Color.FromArgb(28, 30, 34), altin = Color.FromArgb(238, 185, 43), soluk = Color.FromArgb(154, 160, 168);
+        var f = new Form { Text = AD, ClientSize = new Size(440, otoSor ? 380 : 350), FormBorderStyle = FormBorderStyle.FixedDialog, MaximizeBox = false, MinimizeBox = false, StartPosition = FormStartPosition.CenterScreen, TopMost = true, BackColor = arka, ForeColor = Color.FromArgb(242, 243, 245), Font = new Font("Segoe UI", 10.5f) };
+        try { f.Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
+        f.Controls.Add(new Label { Text = "RAHA Kumanda çalışıyor ✓", Font = new Font("Segoe UI", 16f, FontStyle.Bold), ForeColor = altin, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 14, 420, 38) });
+        f.Controls.Add(new Label { Text = "Telefonda RAHA Kumanda uygulamasını aç,\n\"Bağlan\"a dokun ve bu PIN'i gir:", ForeColor = soluk, TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 56, 420, 46) });
+        f.Controls.Add(new Label { Text = pinNo.Length > 0 ? pinNo : "------", Font = new Font("Segoe UI", 32f, FontStyle.Bold), ForeColor = altin, BackColor = Color.FromArgb(38, 41, 46), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(70, 108, 300, 74) });
+        string ip = Adres();
+        f.Controls.Add(new Label { Text = ip != null ? "Uygulama bilgisayarı bulamazsa \"Adresi elle gir\"e şunu yaz:\n" + ip : "Telefonla bilgisayar aynı Wi-Fi'de olmalı.", ForeColor = soluk, Font = new Font("Segoe UI", 9.5f), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, 190, 420, 44) });
+        int y = 244;
+        CheckBox oto = null;
+        if (otoSor)
+        {
+            oto = new CheckBox { Text = "Bilgisayar açılınca kendiliğinden başlasın", Checked = true, ForeColor = soluk, Bounds = new Rectangle(70, y, 320, 26) };
+            f.Controls.Add(oto); y += 34;
+        }
+        var ok = new Button { Text = "TAMAM", Bounds = new Rectangle(120, y, 200, 46), FlatStyle = FlatStyle.Flat, BackColor = altin, ForeColor = arka, Font = new Font("Segoe UI", 12f, FontStyle.Bold), DialogResult = DialogResult.OK };
+        ok.FlatAppearance.BorderSize = 0;
+        f.Controls.Add(ok); f.AcceptButton = ok;
+        f.Controls.Add(new Label { Text = "Bu pencereyi tekrar görmek için saatin yanındaki simgeye çift tıkla.", ForeColor = Color.FromArgb(120, 126, 134), Font = new Font("Segoe UI", 8.5f), TextAlign = ContentAlignment.MiddleCenter, Bounds = new Rectangle(10, y + 54, 420, 22) });
+        f.Shown += delegate { f.Activate(); };
+        f.ShowDialog();
+        if (oto != null && oto.Checked != IsAuto()) ToggleAuto();
+    }
+
+    /// <summary>Bu klasördeki RAHA Kumanda'yı ve onun açtığı sunucuyu kapatır (başka programlara dokunmaz).</summary>
+    static void Kapat(string klasor)
+    {
         string d = klasor.TrimEnd('\\') + "\\";
         int ben = Process.GetCurrentProcess().Id;
         foreach (var ad in new[] { AD, "node", "yardimci", "PresentMon" })
             foreach (var p in Process.GetProcessesByName(ad))
                 try { if (p.Id != ben && p.MainModule.FileName.StartsWith(d, StringComparison.OrdinalIgnoreCase)) { p.Kill(); p.WaitForExit(3000); } } catch { }
         try { var lm = Process.Start(new ProcessStartInfo("logman", "stop RAHA_FPS -ets") { CreateNoWindow = true, UseShellExecute = false }); lm.WaitForExit(3000); } catch { }
+    }
+
+    static bool SetupIle() { return File.Exists(Path.Combine(dir, "unins000.exe")); } // Inno Setup ile kuruldu
+
+    // ---------- Kaldır: kısayolları ve otomatik başlatmayı temizler, programı kapatır; klasörü kullanıcı siler ----------
+    static void Kaldir(string klasor)
+    {
+        if (MessageBox.Show(AD + " kaldırılsın mı?\n\nKısayollar ve otomatik başlatma silinir, program kapanır.", AD, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        Kapat(klasor);
         try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), AD + ".lnk")); } catch { }
         try { Directory.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AD), true); } catch { }
         try { File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), AD + ".lnk")); } catch { }
