@@ -4,6 +4,14 @@
 
 <p align="center">Windows · Android · Türkçe · Açık kaynak (MIT)</p>
 
+<h2 align="center">⬇️ İNDİR</h2>
+
+<p align="center">
+  <a href="../../raw/main/RAHA-Kumanda-Kurulum.exe"><b>💻 Bilgisayar için indir</b></a> (RAHA-Kumanda-Kurulum.exe, 38 MB)
+  <br><br>
+  <a href="../../raw/main/android/RAHA-Kumanda.apk"><b>📱 Telefon / tablet için indir</b></a> (RAHA-Kumanda.apk)
+</p>
+
 ---
 
 ## Neler yapar?
@@ -21,15 +29,11 @@
 
 ## Kurulum
 
-**1. Bilgisayar:** Yukarıdaki dosya listesinden **`RAHA-Kumanda-Kurulum.exe`**'ye tıkla, sağ üstteki **indir (⬇)** düğmesine bas, indirdiğin dosyayı aç ve **Kur**'a bas.
-
-**2. Telefon / tablet:** **`android`** klasörüne gir, **`RAHA-Kumanda.apk`**'ya tıkla, **indir (⬇)**'e bas ve telefonda kur.
-
-**3. Bağlan:** Telefon ve bilgisayar aynı Wi-Fi'de olsun. Uygulamayı aç, **Bağlan**'a dokun ve bilgisayarda saatin yanındaki simgede yazan **6 haneli PIN**'i gir.
+1. **Bilgisayar:** Yukarıdaki **💻 Bilgisayar için indir**'e bas, inen dosyayı aç ve **Kur**'a bas.
+2. **Telefon / tablet:** **📱 Telefon / tablet için indir**'e bas ve inen dosyayı kur.
+3. **Bağlan:** Aynı Wi-Fi'de uygulamayı aç, **Bağlan**'a dokun ve bilgisayarda saatin yanındaki simgede yazan **6 haneli PIN**'i gir.
 
 > Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**.
-
-Ayrıntılar: [BENIOKU.txt](BENIOKU.txt)
 
 ## Güvenlik
 
