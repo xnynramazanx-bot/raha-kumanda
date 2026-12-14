@@ -427,6 +427,173 @@ const SHORTCUTS = {
   steam: ['Steam açıldı.', () => openApp('Steam')]
 };
 
+// ---------- Oyunlar ve popüler uygulamalar (Kumanda'nın üst şeridi) ----------
+// Oyunlar Steam/Epic kayıtlarından, Windows'un "Programlar" listesinden ve bilinen oyun klasörlerinden bulunur.
+// Kapak resmi oyunun adıyla Steam mağazasından bir kez indirilir ve PC'de saklanır.
+const KAPAK_DIR = path.join(process.env.LOCALAPPDATA || os.tmpdir(), 'RAHA Kumanda', 'kapak');
+const psOut = (cmd, ms = 20000) => execOut('powershell.exe', ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', '[Console]::OutputEncoding=[Text.Encoding]::UTF8;' + cmd], ms);
+const oyunId = s => crypto.createHash('sha1').update(String(s).toLowerCase()).digest('hex').slice(0, 12);
+const EXE_DISLA = /redist|unins|crash|report|setup|install|launcher|helper|anti-?cheat|_be\.exe$|battleye|dxsetup|cef|update|touchup|cleanup|activation|prereq|vcredist|dotnet|server/i;
+const OYUN_DISLA = /redistributable|steamworks|proton|steam linux runtime|steamvr|launcher|\bsdk\b|anti-?cheat|ea app|ubisoft connect|overlay|social club|directx|benchmark|dedicated server/i;
+function anaExe(dir, oynat = true) {
+  let list = [];
+  try { list = fs.readdirSync(dir).filter(f => /\.exe$/i.test(f)).map(f => ({ f, s: fs.statSync(path.join(dir, f)).size })); } catch { return null; }
+  const play = oynat && list.find(x => /^play/i.test(x.f)); if (play) return path.join(dir, play.f);
+  list = list.filter(x => !EXE_DISLA.test(x.f)).sort((a, b) => b.s - a.s);
+  return list[0] ? path.join(dir, list[0].f) : null;
+}
+async function exeAdlari(exes) {
+  if (!exes.length) return {};
+  const lst = exes.map(e => "'" + e.replace(/'/g, "''") + "'").join(',');
+  const out = await psOut(`$r=@{};foreach($p in @(${lst})){try{$v=(Get-Item -LiteralPath $p).VersionInfo;$n=$v.FileDescription;if(-not $n -or $n -match 'launcher|redirector'){$n=$v.ProductName};$r[$p]=$n}catch{}};$r|ConvertTo-Json -Compress`);
+  try { return JSON.parse(out || '{}') || {}; } catch { return {}; }
+}
+async function steamOyunlari() {
+  const out = [];
+  const reg = await execOut('reg', ['query', 'HKCU\\Software\\Valve\\Steam', '/v', 'SteamPath']);
+  const m = reg.match(/SteamPath\s+REG_SZ\s+(.+)/); if (!m) return out;
+  const steam = m[1].trim().replace(/\//g, '\\');
+  const libs = new Set([steam]);
+  try { for (const x of fs.readFileSync(path.join(steam, 'steamapps', 'libraryfolders.vdf'), 'utf8').matchAll(/"path"\s+"([^"]+)"/g)) libs.add(x[1].replace(/\\\\/g, '\\')); } catch {}
+  for (const lib of libs) {
+    let files = []; try { files = fs.readdirSync(path.join(lib, 'steamapps')).filter(f => /^appmanifest_\d+\.acf$/.test(f)); } catch {}
+    for (const f of files) {
+      try {
+        const t = fs.readFileSync(path.join(lib, 'steamapps', f), 'utf8');
+        const appid = (t.match(/"appid"\s+"(\d+)"/) || [])[1], ad = (t.match(/"name"\s+"([^"]+)"/) || [])[1];
+        if (!appid || !ad || OYUN_DISLA.test(ad) || appid === '228980') continue;
+        out.push({ id: oyunId('steam' + appid), ad, kaynak: 'Steam', steam: appid, ac: 'steam://rungameid/' + appid });
+      } catch {}
+    }
+  }
+  return out;
+}
+function epicOyunlari() {
+  const out = [], dir = path.join(process.env.ProgramData || 'C:\\ProgramData', 'Epic', 'EpicGamesLauncher', 'Data', 'Manifests');
+  let files = []; try { files = fs.readdirSync(dir).filter(f => f.endsWith('.item')); } catch { return out; }
+  for (const f of files) {
+    try {
+      const j = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      if (!j.DisplayName || j.bIsApplication === false || OYUN_DISLA.test(j.DisplayName)) continue;
+      out.push({ id: oyunId(j.InstallLocation || j.AppName), ad: j.DisplayName, kaynak: 'Epic', klasor: j.InstallLocation,
+        ac: `com.epicgames.launcher://apps/${j.CatalogNamespace}%3A${j.CatalogItemId}%3A${j.AppName}?action=launch&silent=true` });
+    } catch {}
+  }
+  return out;
+}
+async function kayitliOyunlar() {
+  const out = await psOut("$k='HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*','HKCU:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*';" +
+    "@(Get-ItemProperty $k -ErrorAction SilentlyContinue | ? { $_.DisplayName -and $_.InstallLocation -and $_.Publisher -match 'Electronic Arts|Rockstar|Ubisoft|Epic Games|Riot|Valve|Activision|Bethesda|Blizzard|CD PROJEKT|Bandai|Capcom|SEGA|Square Enix|Konami|2K|Bungie|Mojang|Wargaming|miHoYo|HoYoverse|Krafton|Garena' } | % { @{ n=$_.DisplayName; l=$_.InstallLocation; i=$_.DisplayIcon } }) | ConvertTo-Json -Compress");
+  let list = []; try { list = JSON.parse(out || '[]'); } catch {}
+  if (!Array.isArray(list)) list = [list];
+  return list.filter(x => x && x.n && !OYUN_DISLA.test(x.n)).map(x => {
+    const klasor = String(x.l).replace(/[\\"]+$/, '');
+    let exe = String(x.i || '').replace(/"/g, '').replace(/,\s*-?\d+$/, '');
+    if (!/\.exe$/i.test(exe) || EXE_DISLA.test(path.basename(exe)) || !fs.existsSync(exe)) exe = anaExe(klasor);
+    return exe && fs.existsSync(klasor) ? { id: oyunId(klasor), ad: x.n, kaynak: 'PC', klasor, exe } : null;
+  }).filter(Boolean);
+}
+function klasorOyunlari() {
+  const pf = [process.env.ProgramFiles || 'C:\\Program Files', process.env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)'];
+  const kokler = [];
+  for (const p of pf) kokler.push(path.join(p, 'Epic Games'), path.join(p, 'EA Games'), path.join(p, 'Rockstar Games'), path.join(p, 'Ubisoft', 'Ubisoft Game Launcher', 'games'), path.join(p, 'GOG Galaxy', 'Games'), path.join(p, 'Riot Games'));
+  kokler.push('C:\\XboxGames', 'C:\\Games');
+  const out = [];
+  for (const kok of kokler) {
+    let dirs = []; try { dirs = fs.readdirSync(kok, { withFileTypes: true }).filter(d => d.isDirectory()).map(d => d.name); } catch { continue; }
+    for (const d of dirs) {
+      if (/^(launcher|social club|directxredist|gamesave|launcherhelper|riot client|epic online services)$/i.test(d)) continue;
+      const klasor = path.join(kok, d);
+      let exe = anaExe(klasor);
+      if (!exe) exe = anaExe(path.join(klasor, 'Content')) || anaExe(path.join(klasor, 'bin')) || anaExe(path.join(klasor, 'Binaries', 'Win64'));
+      if (exe) out.push({ id: oyunId(klasor), ad: d.replace(/([a-z])([A-Z])/g, '$1 $2'), kaynak: 'PC', klasor, exe, adExe: anaExe(path.dirname(exe), false) || exe, tahmin: true });
+    }
+  }
+  return out;
+}
+let oyunCache = { at: 0, list: null, p: null };
+async function oyunlar(yenile) {
+  if (oyunCache.list && !yenile && Date.now() - oyunCache.at < 30 * 60000) return oyunCache.list;
+  if (oyunCache.p) return oyunCache.p;
+  oyunCache.p = (async () => {
+    const hepsi = [...await steamOyunlari(), ...epicOyunlari(), ...await kayitliOyunlar(), ...klasorOyunlari()];
+    const gorulen = new Set(), list = [];
+    for (const o of hepsi) {
+      const k = (o.klasor || o.steam || o.id).toLowerCase().replace(/[\\/]+$/, '');
+      if (gorulen.has(k) || gorulen.has(o.id)) continue; gorulen.add(k); gorulen.add(o.id); list.push(o);
+    }
+    // klasör adından tahmin edilen adlar yerine exe'nin kendi adını kullan ("GTAVEnhanced" → "Grand Theft Auto V Enhanced")
+    const adlar = await exeAdlari(list.filter(o => o.tahmin).map(o => o.adExe));
+    for (const o of list) if (o.tahmin && adlar[o.adExe] && adlar[o.adExe].trim().length > 2 && !/launcher|redirector/i.test(adlar[o.adExe])) o.ad = adlar[o.adExe].trim();
+    for (const o of list) o.ad = o.ad.replace(/[™®©]/g, '').replace(/\s+/g, ' ').trim();
+    list.sort((a, b) => a.ad.localeCompare(b.ad, 'tr'));
+    oyunCache = { at: Date.now(), list, p: null };
+    return list;
+  })().catch(e => { oyunCache.p = null; throw e; });
+  return oyunCache.p;
+}
+async function oyunAc(id) {
+  const o = (await oyunlar()).find(x => x.id === id); if (!o) throw new Error('Oyun bulunamadı; listeyi yenile.');
+  if (o.ac) await start(o.ac);
+  else { const p = spawn(o.exe, [], { cwd: path.dirname(o.exe), detached: true, stdio: 'ignore' }); p.on('error', () => {}); p.unref(); }
+  return `${o.ad} başlatılıyor…`;
+}
+// Kapak: Steam mağazasındaki yatay görsel (460x215). Bulunamazsa uygulama oyunun baş harfleriyle kendi kartını çizer.
+const kapakBekleyen = new Map();
+async function steamJson(u) { const r = await fetch(u, { signal: AbortSignal.timeout(10000), headers: { 'Accept-Language': 'tr' } }); if (!r.ok) throw new Error('steam ' + r.status); return r.json(); }
+async function oyunKapak(id) {
+  const o = (await oyunlar()).find(x => x.id === id); if (!o) return null;
+  fs.mkdirSync(KAPAK_DIR, { recursive: true });
+  const dosya = path.join(KAPAK_DIR, id + '.jpg'), yok = path.join(KAPAK_DIR, id + '.yok');
+  if (fs.existsSync(dosya)) return dosya;
+  try { if (Date.now() - fs.statSync(yok).mtimeMs < 24 * 3600000) return null; } catch {}
+  if (kapakBekleyen.has(id)) return kapakBekleyen.get(id);
+  const p = (async () => {
+    try {
+      let appid = o.steam;
+      if (!appid) {
+        const ara = o.ad.replace(/\b(enhanced|edition|remastered|definitive)\b/gi, m => m).slice(0, 80);
+        const s = await steamJson('https://store.steampowered.com/api/storesearch/?cc=tr&l=turkish&term=' + encodeURIComponent(ara));
+        const norm = t => t.toLowerCase().replace(/[™®©:'’\-]/g, '').replace(/\s+/g, ' ').trim();
+        const items = s.items || [];
+        appid = (items.find(i => norm(i.name) === norm(o.ad)) || items[0] || {}).id;
+      }
+      if (!appid) throw new Error('yok');
+      const d = await steamJson(`https://store.steampowered.com/api/appdetails?filters=basic&appids=${appid}`);
+      const img = d?.[appid]?.data?.header_image; if (!img) throw new Error('yok');
+      const r = await fetch(img, { signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('yok');
+      fs.writeFileSync(dosya, Buffer.from(await r.arrayBuffer()));
+      return dosya;
+    } catch { try { fs.writeFileSync(yok, ''); } catch {} return null; }
+    finally { kapakBekleyen.delete(id); }
+  })();
+  kapakBekleyen.set(id, p); return p;
+}
+// Bilinen popüler uygulamalar: yalnızca PC'de kuruluysa (Windows Başlat listesinde varsa) gösterilir
+const POPULER = [
+  ['chrome', /^google chrome$/i, 'Chrome'], ['edge', /^microsoft edge$/i, 'Edge'], ['firefox', /^(mozilla )?firefox$/i, 'Firefox'], ['opera', /^opera( gx)?( browser)?$/i, 'Opera'], ['brave', /^brave$/i, 'Brave'],
+  ['whatsapp', /^whatsapp$/i, 'WhatsApp'], ['discord', /^discord$/i, 'Discord'], ['telegram', /^telegram( desktop)?$/i, 'Telegram'], ['instagram', /^instagram$/i, 'Instagram'], ['tiktok', /^tiktok$/i, 'TikTok'],
+  ['spotify', /^spotify$/i, 'Spotify'], ['netflix', /^netflix$/i, 'Netflix'], ['vlc', /^vlc media player$/i, 'VLC'],
+  ['steam', /^steam$/i, 'Steam'], ['epic', /^epic games launcher$/i, 'Epic Games'], ['ea', /^ea$/i, 'EA'], ['rockstar', /^rockstar games launcher$/i, 'Rockstar'], ['ubisoft', /^ubisoft connect$/i, 'Ubisoft'], ['xbox', /^xbox$/i, 'Xbox'], ['battlenet', /^battle\.net$/i, 'Battle.net'], ['riot', /^riot client$/i, 'Riot'],
+  ['vscode', /^visual studio code$/i, 'VS Code'], ['obs', /^obs studio/i, 'OBS'], ['word', /^word$/i, 'Word'], ['excel', /^excel$/i, 'Excel'], ['powerpoint', /^powerpoint$/i, 'PowerPoint'],
+  ['teams', /^microsoft teams$/i, 'Teams'], ['zoom', /^zoom( workplace)?$/i, 'Zoom'], ['capcut', /^capcut$/i, 'CapCut'], ['photoshop', /photoshop/i, 'Photoshop'], ['chatgpt', /^chatgpt$/i, 'ChatGPT']
+];
+let uygCache = { at: 0, list: null };
+async function populerUygulamalar() {
+  if (uygCache.list && Date.now() - uygCache.at < 10 * 60000) return uygCache.list;
+  let apps = []; try { apps = JSON.parse(await psOut('@(Get-StartApps | % { @{ n=$_.Name; a=$_.AppID } }) | ConvertTo-Json -Compress') || '[]'); } catch {}
+  if (!Array.isArray(apps)) apps = [apps];
+  const list = [];
+  for (const [key, re, ad] of POPULER) { const a = apps.find(x => x && re.test(String(x.n).trim())); if (a) list.push({ key, ad, appid: a.a }); }
+  uygCache = { at: Date.now(), list };
+  return list;
+}
+async function uygulamaAc(key) {
+  const a = (await populerUygulamalar()).find(x => x.key === key); if (!a) throw new Error('Uygulama bulunamadı.');
+  await start('explorer.exe', 'shell:AppsFolder\\' + a.appid);
+  return `${a.ad} açıldı.`;
+}
+
 // Şu an çalan parça. Kapak resmi yalnızca parça değişince okunur.
 let mediaArt = { key: '', buf: null, type: '' };
 async function mediaInfo() {
@@ -552,6 +719,8 @@ async function executeTool(name, a = {}) {
       const url = a.site === 'youtube' ? 'https://www.youtube.com/results?search_query=' + q : 'https://www.google.com/search?q=' + q;
       await openUrl(url); return `${a.site === 'youtube' ? 'YouTube' : 'Google'}'da "${a.query}" arandı.`;
     }
+    case 'oyun_ac': return oyunAc(String(a.id || ''));
+    case 'uygulama_ac': return uygulamaAc(String(a.key || ''));
     case 'pc_shortcut': { const sc = SHORTCUTS[a.name]; if (!sc) throw new Error('Bilinmeyen kısayol'); await sc[1](); return sc[0]; }
     case 'custom': {
       const c = config.ozelKisayollar[Number(a.index)]; if (!c) throw new Error('Kısayol yok');
@@ -791,6 +960,13 @@ async function handler(req, res) {
         await slow.run(['clipImage', file], 10000);
         return send(res, 200, { ok: true, dosya: path.basename(file) });
       }
+      if (url.pathname === '/api/oyunlar' && req.method === 'GET') return send(res, 200, { list: (await oyunlar(url.searchParams.get('yenile') === '1')).map(o => ({ id: o.id, ad: o.ad, kaynak: o.kaynak })) });
+      if (url.pathname === '/api/uygulamalar' && req.method === 'GET') return send(res, 200, { list: (await populerUygulamalar()).map(a => ({ key: a.key, ad: a.ad })) });
+      if (url.pathname === '/api/oyun/kapak' && req.method === 'GET') {
+        const f = await oyunKapak(String(url.searchParams.get('id') || ''));
+        if (!f) return send(res, 404, { error: 'kapak yok' });
+        res.writeHead(200, { 'Content-Type': 'image/jpeg', 'Cache-Control': 'private, max-age=86400' }); return res.end(fs.readFileSync(f));
+      }
       if (url.pathname === '/api/hava' && req.method === 'GET') return send(res, 200, await havaInfo());
       if (url.pathname === '/api/sahne-video' && req.method === 'GET') return send(res, 200, { list: sahneVideolari() });
       if (url.pathname === '/api/bildirim' && req.method === 'GET') { const sn = parseInt(url.searchParams.get('since'), 10); return send(res, 200, await bildirimler(Number.isFinite(sn) ? sn : -1)); }
@@ -798,6 +974,11 @@ async function handler(req, res) {
       if (req.method !== 'POST') return send(res, 405, { error: 'POST gerekli' });
       const body = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8') || '{}');
       switch (url.pathname) {
+        case '/api/ekran': { // tabletin ekran ölçüsü: yalnızca sayılar, PC'de saklanır
+          const kayit = { w: +body.w || 0, h: +body.h || 0, dpr: +body.dpr || 0, yon: String(body.yon || '').slice(0, 12), sigdi: !!body.sigdi, kutu: +body.kutu || 0, tarayici: String(body.tarayici || '').slice(0, 40), ar: !!body.ar, tam: !!body.tam, iz: Array.isArray(body.iz) ? body.iz.slice(-60).map(x => String(x).slice(0, 160)) : undefined, zaman: new Date().toISOString() };
+          try { fs.mkdirSync(path.dirname(KAPAK_DIR), { recursive: true }); fs.writeFileSync(path.join(path.dirname(KAPAK_DIR), kayit.iz ? 'ekran-iz.json' : 'ekran.json'), JSON.stringify(kayit, null, 1)); } catch {}
+          return send(res, 200, { ok: true });
+        }
         case '/api/action': return send(res, 200, { ok: true, message: await executeTool(body.tool, body.args || {}) });
         case '/api/gonder': {
           const t = String(body.metin || '');

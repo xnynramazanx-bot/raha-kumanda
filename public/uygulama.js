@@ -34,6 +34,25 @@ const rangeFill = el => el.style.setProperty('--p', ((el.value - el.min) / ((el.
 document.addEventListener('input', e => { if (e.target.matches?.('input[type=range]')) rangeFill(e.target); });
 const stagger = sel => $$(sel).forEach((el, i) => el.style.setProperty('--i', i));
 
+// ================= Renk teması: uygulamanın her yerinde aynı gradyan =================
+const TEMALAR = {
+  altin: ['Altın', ['#f6dc93', '#e2b04a', '#b07a22']], gece: ['Gece ışığı', ['#f2a7c9', '#b39bf0', '#7f9cf5']],
+  okyanus: ['Okyanus', ['#9be7f5', '#5fb3ea', '#3f7fd6']], aurora: ['Aurora', ['#a8f0d1', '#5cc9b0', '#3e9ca6']],
+  gunbatimi: ['Gün batımı', ['#ffd0a1', '#f59b8a', '#d4708f']], neon: ['Neon', ['#f5a3e0', '#c3a6ff', '#8fd8ff']],
+  ates: ['Ateş', ['#ffd89b', '#f7a35c', '#e0603f']], gokkusagi: ['Gökkuşağı', ['#f59b8a', '#f6d08a', '#9be3c4', '#8fd0f5', '#c3a6ff']]
+};
+const rgbOf = h => { const n = parseInt(h.slice(1), 16); return `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`; };
+const temaRenk = id => (TEMALAR[id] || TEMALAR.altin)[1];
+function temaUygula(id) {
+  const t = temaRenk(id), r = document.documentElement.style, a = t[0], b = t[Math.floor((t.length - 1) / 2)], c = t[t.length - 1];
+  r.setProperty('--g1', a); r.setProperty('--g2', b); r.setProperty('--g3', c);
+  r.setProperty('--g1r', rgbOf(a)); r.setProperty('--g2r', rgbOf(b)); r.setProperty('--g3r', rgbOf(c));
+  r.setProperty('--tema', `linear-gradient(135deg,${t.join(',')})`);
+  const [x, y, z] = rgbOf(b).split(',').map(Number); r.setProperty('--tema-ink', (0.2126 * x + 0.7152 * y + 0.0722 * z) / 255 > .55 ? '#1a1407' : '#ffffff');
+  window.markaTema = t;
+}
+temaUygula(store.get('tema', 'altin'));
+
 // ================= Saat eşitleme =================
 // Saat cihazın (tabletin) saatine değil PC'nin saatine ve saat dilimine göre gösterilir.
 // Eski tabletlerde tarih/saat ya da saat dilimi yanlış olsa da saat doğru çıkar.
@@ -109,10 +128,12 @@ function show(view) {
   if (view !== 'oyun') gmLeave();
   wake(IMM.has(view));
   if (IMM.has(view)) poke(); else { clearTimeout(idleT); document.body.classList.remove('immersive', 'clk-ui'); }
+  document.body.classList.toggle('k-full', view === 'kisayol' && !!store.get('kfull', false));
+  if (view === 'kisayol' && store.get('kfull', false)) document.body.classList.add('immersive');
   if (view !== 'kisayol') kpopClose();
-  if (view === 'kisayol') { refreshState(); if (pin) { pollMedia(); loadMixer(); } stagger('#v-kisayol .panel, #v-kisayol .raha-card, #v-kisayol .quick button'); }
+  if (view === 'kisayol') { if (typeof iz === 'function') iz('show'); pkSaat(); refreshState(); if (pin) loadMixer(); stagger('#v-kisayol .pk-game, #v-kisayol .pk-app, #v-kisayol .pk-card, #v-kisayol .pk-tile'); loadOyunlar(); loadApps(); }
   if (view === 'saat' && pin && clockCfg.music) pollMedia();
-  if (view === 'saat') { pollHava(); pollPc(); }
+  if (view === 'saat') { pollHava(); pollPc(); ledBaslat(); }
   if (view === 'muzik') { pxLast = {}; if (pin) pollMedia(); updateMusicUI(); }
   pxaStart(view === 'muzik');
   if (view === 'sahne' || view === 'video') { scnMode(view); scnRun(true); if (view === 'video' && pin) scnLoadVideos(); pollHava(); if (pin) pollMedia(); } else scnRun(false);
@@ -156,7 +177,7 @@ const FONTS = [
   { id: 'nokta', ad: 'Nokta', draw: 'dot' }
 ];
 const CLOCK_COLORS = ['#EEB92B', '#eef0f3', '#38d9ff', '#34f5a8', '#ff5d5d', '#b48cff', '#ff9f43', '#ff6bcb'];
-const CLOCK_DEFAULT = { style: 'dijital', font: 'modern', weight: 200, size: 100, space: -3, color: '#EEB92B', glow: 40, bg: 'siyah', h24: true, secNum: true, sec: false, date: true, logo: true, music: true, hava: true, pc: true, lights: true, autoNight: false, night: false };
+const CLOCK_DEFAULT = { style: 'dijital', font: 'modern', weight: 200, size: 100, space: -3, color: '#EEB92B', glow: 40, bg: 'siyah', h24: true, secNum: true, sec: false, date: true, logo: true, music: true, hava: true, pc: true, lights: true, autoNight: false, night: false, grad: 'tema', gradAnim: true, logoRenk: true, ledText: '', ledSpeed: 5 };
 const clockCfg = (() => {
   let saved = store.get('clock3', null);
   if (!saved) { // eski ayarları taşı
@@ -202,21 +223,89 @@ function glyphFor(f, ch) {
 }
 const glyph = ch => glyphFor(curFont(), ch);
 
+// LED ve nokta rakamlar SVG: gradyanı belge içindeki gizli bir <svg> tanımından alır
+function clkSvgGrad(t) {
+  let d = $('#clkDefs');
+  if (!d) { d = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); d.id = 'clkDefs'; d.setAttribute('width', '0'); d.setAttribute('height', '0'); d.style.position = 'absolute'; document.body.appendChild(d); }
+  const st = t.map((c, i) => `<stop offset="${(i / (t.length - 1)).toFixed(3)}" stop-color="${c}"/>`).join('');
+  d.innerHTML = `<defs><linearGradient id="clkGradS" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="100">${st}</linearGradient><linearGradient id="clkGradD" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="70">${st}</linearGradient></defs>`;
+}
+
+// ---- Kayan LED: yazı nokta matrise çevrilir, ekranda sağdan sola akar ----
+const LED = { raf: 0, off: 0, last: 0, key: '', cols: 0, rows: 11, bits: null };
+function ledMetin() {
+  const d = simdi(), H = d.getHours(), saat = (clockCfg.h24 ? pad2(H) : pad2(H % 12 || 12)) + ':' + pad2(d.getMinutes());
+  let t = saat;
+  if (clockCfg.date) t += '   •   ' + d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' }).toLocaleUpperCase('tr');
+  if ((clockCfg.ledText || '').trim()) t += '   •   ' + clockCfg.ledText.trim();
+  return t + '      ';
+}
+function ledRaster(text) {
+  if (LED.key === text) return; LED.key = text;
+  const o = document.createElement('canvas'), x = o.getContext('2d', { willReadFrequently: true }), rows = LED.rows;
+  x.font = 'bold 11px "Segoe UI",Roboto,Arial,sans-serif';
+  const w = Math.ceil(x.measureText(text).width) + 2; o.width = w; o.height = rows;
+  x.font = 'bold 11px "Segoe UI",Roboto,Arial,sans-serif'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(text, 1, rows / 2 + .5);
+  const px = x.getImageData(0, 0, w, rows).data, bits = new Uint8Array(w * rows);
+  for (let i = 0; i < w * rows; i++) bits[i] = px[i * 4 + 3] > 115 ? 1 : 0;
+  LED.cols = w; LED.bits = bits;
+}
+function ledCiz(ts) {
+  LED.raf = 0;
+  if (current !== 'saat' || clockCfg.style !== 'kayan' || document.hidden) return;
+  const cv = $('#ledCv'), dpr = Math.min(devicePixelRatio || 1, 2), W = Math.round(cv.clientWidth * dpr), Hh = Math.round(cv.clientHeight * dpr);
+  if (!W || !Hh) { LED.raf = requestAnimationFrame(ledCiz); return; }
+  if (cv.width !== W || cv.height !== Hh) { cv.width = W; cv.height = Hh; }
+  const dt = LED.last ? Math.min(ts - LED.last, 100) : 0;
+  if (LED.last && dt < (isLite() ? 60 : 30)) { LED.raf = requestAnimationFrame(ledCiz); return; } // ~30 kare/sn yeter
+  LED.last = ts;
+  ledRaster(ledMetin());
+  const c = cv.getContext('2d'), rows = LED.rows, p = Hh / rows, r = p * .38, vis = Math.ceil(W / p) + 1;
+  LED.off = (LED.off + dt / 1000 * (4 + clockCfg.ledSpeed * 3.2)) % LED.cols;
+  c.clearRect(0, 0, W, Hh);
+  const gr = clockCfg.grad ? (clockCfg.grad === 'tema' ? temaRenk(store.get('tema', 'altin')) : temaRenk(clockCfg.grad)) : null;
+  let fill = clockCfg.color;
+  if (gr) { const g = c.createLinearGradient(0, 0, W, 0); gr.forEach((col, i) => g.addColorStop(i / (gr.length - 1), col)); fill = g; }
+  const base = Math.floor(LED.off), frac = LED.off - base;
+  c.fillStyle = 'rgba(255,255,255,.045)';
+  c.beginPath();
+  for (let x = 0; x < vis; x++) for (let y = 0; y < rows; y++) { const cx = (x - frac) * p + p / 2, cy = y * p + p / 2; c.moveTo(cx + r, cy); c.arc(cx, cy, r, 0, 6.283); }
+  c.fill();
+  c.fillStyle = fill;
+  if (!isLite() && clockCfg.glow) { c.shadowColor = $('#v-saat').style.getPropertyValue('--clock') || clockCfg.color; c.shadowBlur = p * .9 * clockCfg.glow / 100; }
+  c.beginPath();
+  for (let x = 0; x < vis; x++) {
+    const col = (base + x) % LED.cols;
+    for (let y = 0; y < rows; y++) if (LED.bits[y * LED.cols + col]) { const cx = (x - frac) * p + p / 2, cy = y * p + p / 2; c.moveTo(cx + r * 1.08, cy); c.arc(cx, cy, r * 1.08, 0, 6.283); }
+  }
+  c.fill(); c.shadowBlur = 0;
+  LED.raf = requestAnimationFrame(ledCiz);
+}
+function ledBaslat() { if (!LED.raf && current === 'saat' && clockCfg.style === 'kayan') { LED.last = 0; LED.raf = requestAnimationFrame(ledCiz); } }
+document.addEventListener('visibilitychange', ledBaslat);
+
 function isNight() {
   const h = simdi().getHours();
   return clockCfg.night || (clockCfg.autoNight && (h >= 22 || h < 7));
 }
 function applyClock() {
   const v = $('#v-saat'), f = curFont(), r = document.documentElement.style, g = clockCfg.glow / 100;
-  if (!['dijital', 'analog', 'kart'].includes(clockCfg.style)) clockCfg.style = 'dijital';
+  if (!['dijital', 'analog', 'kart', 'kayan'].includes(clockCfg.style)) clockCfg.style = 'dijital';
   v.dataset.style = clockCfg.style; v.dataset.bg = clockCfg.bg; v.dataset.draw = f.draw || 'text';
-  r.setProperty('--clock', clockCfg.color);
+  // gradyan: seçilen temanın renkleri rakamlara, tarihe ve logoya akar
+  const gr = clockCfg.grad ? (clockCfg.grad === 'tema' ? temaRenk(store.get('tema', 'altin')) : temaRenk(clockCfg.grad)) : null;
+  v.classList.toggle('clk-grad', !!gr); v.classList.toggle('clk-grad-anim', !!gr && clockCfg.gradAnim);
+  v.classList.toggle('logo-renk', !!clockCfg.logoRenk);
+  const ana = gr ? gr[Math.floor((gr.length - 1) / 2)] : clockCfg.color;
+  r.setProperty('--clock', ana);
+  r.setProperty('--clk-grad', gr ? `linear-gradient(90deg,${gr.join(',')},${gr[0]})` : clockCfg.color);
+  clkSvgGrad(gr || [clockCfg.color, clockCfg.color]);
   r.setProperty('--clk-font', f.css || FONTS[0].css);
   r.setProperty('--clk-w', f.draw ? 400 : clockCfg.weight);
   r.setProperty('--clk-scale', clockCfg.size / 100);
   r.setProperty('--clk-space', (f.draw ? 0 : clockCfg.space / 100) + 'em');
-  r.setProperty('--clk-shadow', g ? `0 0 ${Math.round(12 + 44 * g)}px ${hexA(clockCfg.color, (.12 + .5 * g).toFixed(2))}` : 'none');
-  r.setProperty('--clk-dshadow', g ? `drop-shadow(0 0 ${Math.round(3 + 16 * g)}px ${hexA(clockCfg.color, (.2 + .5 * g).toFixed(2))})` : 'none');
+  r.setProperty('--clk-shadow', g ? `0 0 ${Math.round(12 + 44 * g)}px ${hexA(ana, (.12 + .5 * g).toFixed(2))}` : 'none');
+  r.setProperty('--clk-dshadow', g ? `drop-shadow(0 0 ${Math.round(3 + 16 * g)}px ${hexA(ana, (.2 + .5 * g).toFixed(2))})` : 'none');
   v.classList.toggle('no-sec', !clockCfg.sec);
   v.classList.toggle('no-date', !clockCfg.date);
   v.classList.toggle('no-logo', !clockCfg.logo);
@@ -229,8 +318,9 @@ function applyClock() {
   store.set('clock3', clockCfg);
   syncClockSheet();
   updateMusicUI();
+  ledBaslat();
 }
-const STYLES = ['dijital', 'analog', 'kart'], STYLE_NAMES = { dijital: 'Dijital', analog: 'Analog', kart: 'Kart' };
+const STYLES = ['dijital', 'analog', 'kart', 'kayan'], STYLE_NAMES = { dijital: 'Dijital', analog: 'Analog', kart: 'Kart', kayan: 'Kayan LED' };
 $$('[data-clock]').forEach(b => b.addEventListener('click', e => {
   e.stopPropagation(); poke();
   const k = b.dataset.clock;
@@ -348,7 +438,18 @@ document.addEventListener('click', e => {
   const rng = (id, key, fmt) => $(id).addEventListener('input', e => { clockCfg[key] = Number(e.target.value); $(id + 'V').textContent = fmt(clockCfg[key]); applyClock(); });
   rng('#ccWeight', 'weight', v => v); rng('#ccSize', 'size', v => '%' + v); rng('#ccSpace', 'space', v => v); rng('#ccGlow', 'glow', v => '%' + v);
   const chk = (id, key) => $(id).addEventListener('change', e => { clockCfg[key] = e.target.checked; if (key === 'autoNight' && !e.target.checked) clockCfg.night = false; applyClock(); tickClock(true); });
-  chk('#ccH24', 'h24'); chk('#ccSecNum', 'secNum'); chk('#ccSec', 'sec'); chk('#ccDate', 'date'); chk('#ccLogo', 'logo'); chk('#ccMusic', 'music'); chk('#ccHava', 'hava'); chk('#ccPc', 'pc'); chk('#ccLights', 'lights'); chk('#ccAutoNight', 'autoNight');
+  chk('#ccH24', 'h24'); chk('#ccSecNum', 'secNum'); chk('#ccSec', 'sec'); chk('#ccDate', 'date'); chk('#ccLogo', 'logo'); chk('#ccMusic', 'music'); chk('#ccHava', 'hava'); chk('#ccPc', 'pc'); chk('#ccLights', 'lights'); chk('#ccAutoNight', 'autoNight'); chk('#ccNight', 'night');
+  const gb = $('#ccGrad');
+  for (const [v, ad, renk] of [['', 'Kapalı', null], ['tema', 'Tema', null], ...Object.entries(TEMALAR).map(([k, [a, t]]) => [k, a, t])]) {
+    const b = document.createElement('button'); b.dataset.v = v; b.className = 'tema-b' + (v === '' ? ' yok' : '') + (v === 'tema' ? ' tema' : '');
+    if (renk) b.style.setProperty('--tb', `linear-gradient(135deg,${renk.join(',')})`);
+    b.innerHTML = '<i></i><small></small>'; b.querySelector('small').textContent = ad;
+    b.addEventListener('click', () => { clockCfg.grad = v; applyClock(); tickClock(true); }); gb.appendChild(b);
+  }
+  $('#ccGradAnim').addEventListener('change', e => { clockCfg.gradAnim = e.target.checked; applyClock(); });
+  $('#ccLogoRenk').addEventListener('change', e => { clockCfg.logoRenk = e.target.checked; applyClock(); });
+  $('#ccLedText').addEventListener('input', e => { clockCfg.ledText = e.target.value; store.set('clock3', clockCfg); });
+  $('#ccLedSpeed').addEventListener('input', e => { clockCfg.ledSpeed = Number(e.target.value); $('#ccLedSpeedV').textContent = clockCfg.ledSpeed; store.set('clock3', clockCfg); });
   $('#ccReset').addEventListener('click', () => { Object.assign(clockCfg, CLOCK_DEFAULT); applyClock(); tickClock(true); toast('Saat varsayılana döndü'); });
 })();
 function syncClockSheet() {
@@ -360,7 +461,12 @@ function syncClockSheet() {
   set('#ccWeight', clockCfg.weight, clockCfg.weight); set('#ccSize', clockCfg.size, '%' + clockCfg.size); set('#ccSpace', clockCfg.space, clockCfg.space); set('#ccGlow', clockCfg.glow, '%' + clockCfg.glow);
   $('#ccWeight').disabled = $('#ccSpace').disabled = !!curFont().draw;
   $$('#clockSheet input[type=range]').forEach(rangeFill);
-  for (const [id, k] of [['#ccH24', 'h24'], ['#ccSecNum', 'secNum'], ['#ccSec', 'sec'], ['#ccDate', 'date'], ['#ccLogo', 'logo'], ['#ccMusic', 'music'], ['#ccHava', 'hava'], ['#ccPc', 'pc'], ['#ccLights', 'lights'], ['#ccAutoNight', 'autoNight']]) $(id).checked = !!clockCfg[k];
+  $$('#ccGrad button').forEach(b => b.classList.toggle('on', b.dataset.v === (clockCfg.grad || '')));
+  $('#ccGradAnim').checked = !!clockCfg.gradAnim; $('#ccLogoRenk').checked = !!clockCfg.logoRenk;
+  if (document.activeElement !== $('#ccLedText')) $('#ccLedText').value = clockCfg.ledText || '';
+  $('#ccLedSpeed').value = clockCfg.ledSpeed; $('#ccLedSpeedV').textContent = clockCfg.ledSpeed; rangeFill($('#ccLedSpeed'));
+  $('#ccLedBox').hidden = clockCfg.style !== 'kayan';
+  for (const [id, k] of [['#ccH24', 'h24'], ['#ccSecNum', 'secNum'], ['#ccSec', 'sec'], ['#ccDate', 'date'], ['#ccLogo', 'logo'], ['#ccMusic', 'music'], ['#ccHava', 'hava'], ['#ccPc', 'pc'], ['#ccLights', 'lights'], ['#ccAutoNight', 'autoNight'], ['#ccNight', 'night']]) $(id).checked = !!clockCfg[k];
 }
 
 // ================= SAAT: HAVA DURUMU + PC PANELİ =================
@@ -799,8 +905,7 @@ function updateProgress() {
   $('#npBar').style.width = len ? (pos / len * 100) + '%' : '0%';
   $('#npPos').textContent = len ? fmtT(pos) : ''; $('#npLen').textContent = len ? fmtT(len) : '';
 }
-setInterval(() => { if (current === 'kisayol' && media.status === 'Playing') updateProgress(); }, 1000);
-setInterval(() => { if (!document.hidden && pin && (current === 'kisayol' || current === 'muzik' || current === 'sahne' || current === 'pcvideo' || (current === 'saat' && clockCfg.music))) pollMedia(); }, 3000);
+setInterval(() => { if (!document.hidden && pin && (current === 'muzik' || current === 'sahne' || current === 'pcvideo' || (current === 'saat' && clockCfg.music))) pollMedia(); }, 3000);
 $('#clkMusic').addEventListener('click', e => { e.stopPropagation(); tool('media', { command: 'play_pause' }, true).then(() => setTimeout(pollMedia, 400)); });
 $('#sideMusic').addEventListener('click', e => e.stopPropagation());
 
@@ -810,29 +915,51 @@ applyClock();
 requestAnimationFrame(drawAnalog);
 
 // ================= KUMANDA =================
-// [kimlik, araç, argümanlar, ikon, renk, ad, varsayılan gizli]
-const SC_DEF = [
-  ['this_pc', 'pc', 't-ink', 'Bu Bilgisayar'], ['explorer', 'gezgin', 't-gold', 'Dosya Gezgini'],
-  ['whatsapp', 'whatsapp', 't-green', 'WhatsApp'], ['chrome', 'tarayici', 't-blue', 'Chrome'],
-  ['youtube', 'video', 't-red', 'YouTube'], ['yt_music', 'muzik', 't-red', 'YT Music'],
-  ['spotify', 'dalga', 't-green', 'Spotify', 1], ['discord', 'sohbet', 't-purple', 'Discord', 1], ['steam', 'oyun', 't-blue', 'Steam', 1],
-  ['downloads', 'indir', 't-teal', 'İndirilenler'], ['documents', 'klasor', 't-gold', 'Belgeler'],
-  ['show_desktop', 'masaustu', 't-blue', 'Masaüstü'], ['task_view', 'gorevGorunum', 't-blue', 'Görev Görünümü'],
-  ['screenshot', 'kamera', 't-purple', 'Ekran Görüntüsü'], ['snip', 'makas', 't-purple', 'Ekran Alıntısı'],
-  ['alt_tab', 'pencere', 't-gray', 'Pencere Değiştir'], ['close_window', 'kapat', 't-red', 'Pencereyi Kapat'],
-  ['fullscreen', 'tamekran', 't-gray', 'Tam Ekran'], ['space', 'duraklat', 't-amber', 'Video Durdur'],
-  ['copy', 'kopyala', 't-teal', 'Kopyala', 1], ['paste', 'yapistir', 't-teal', 'Yapıştır', 1], ['undo', 'geriAl', 't-gray', 'Geri Al', 1],
-  ['notepad', 'not', 't-gold', 'Not Defteri', 1], ['task_manager', 'gorev', 't-teal', 'Görev Yöneticisi'],
-  ['calculator', 'hesap', 't-gold', 'Hesap Makinesi'], ['settings', 'ayar', 't-gray', 'Ayarlar'],
-  ['monitor_off', 'ekranKapat', 't-ink', 'Ekranı Kapat'], ['status', 'durum', 't-blue', 'PC Durumu']
-].map(([id, ic, tone, label, hide]) => ({ id, ic, tone, label, hide: !!hide, run: id === 'status' ? () => tool('pc_status') : () => tool('pc_shortcut', { name: id }) }));
+// Uygulama kısayolları: PC'de kurulu popüler uygulamalar (sunucu bulur) + işe yarar sistem kısayolları + kullanıcının ekledikleri
+const SYS_DEF = [
+  ['youtube', 'YouTube', () => tool('pc_shortcut', { name: 'youtube' })],
+  ['yt_music', 'YT Music', () => tool('pc_shortcut', { name: 'yt_music' })],
+  ['explorer', 'Dosya Gezgini'], ['downloads', 'İndirilenler'], ['this_pc', 'Bu Bilgisayar'],
+  ['screenshot', 'Ekran Görüntüsü'], ['snip', 'Ekran Alıntısı'], ['task_manager', 'Görev Yöneticisi'],
+  ['show_desktop', 'Masaüstü'], ['task_view', 'Pencereler'], ['calculator', 'Hesap Makinesi'],
+  ['settings', 'Ayarlar'], ['monitor_off', 'Ekranı Kapat']
+].map(([id, label, run]) => ({ id, key: id, label, run: run || (() => tool('pc_shortcut', { name: id })) }));
+const MUZIK_TILE = { id: 'muzik', key: 'muzik', label: 'Rastgele Müzik', wide: true, run: () => kpopOpen('popMuzik') };
+let appList = store.get('uygCache', []);
+let appsAt = 0;
+async function loadApps() {
+  if (Date.now() - appsAt < 120000) return; appsAt = Date.now();
+  try {
+    const yeni = (await api('uygulamalar')).list || [];
+    if (JSON.stringify(yeni) === JSON.stringify(appList)) return; // değişmediyse ızgarayı yeniden çizme
+    appList = yeni; store.set('uygCache', appList); if (!editing) buildGrid();
+  } catch { appsAt = 0; }
+}
+// Kumanda tam ekran: menü gizlenir, köşedeki küçük düğmeyle geri gelir
+function kFull(on) {
+  store.set('kfull', on);
+  document.body.classList.toggle('k-full', on && current === 'kisayol');
+  document.body.classList.toggle('immersive', on && current === 'kisayol');
+  if (!APP) { if (on && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {}); if (!on && document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); }
+  toast(on ? 'Tam ekran · menü için sol üstteki düğmeye dokun' : 'Menü geri geldi');
+}
+$('#pkFull').addEventListener('click', () => { buzz(); kFull(!store.get('kfull', false)); });
+$('#pkMenu').addEventListener('click', () => { buzz(); kFull(false); });
+// Kumanda başlığındaki küçük saat
+function pkSaat() {
+  const e = $('#pkSaat'); if (!e) return; const d = new Date();
+  e.querySelector('b').textContent = d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  e.querySelector('small').textContent = d.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'short' });
+}
+pkSaat(); setInterval(() => { if (current === 'kisayol' && !document.hidden) pkSaat(); }, 5000);
 let customList = [], editing = false;
 const kGrid = Object.assign({ order: [], hidden: null }, store.get('kgrid', {}));
-if (!Array.isArray(kGrid.hidden)) kGrid.hidden = SC_DEF.filter(x => x.hide).map(x => x.id);
+if (!Array.isArray(kGrid.hidden) || !store.get('pk1', false)) { kGrid.hidden = ['task_view', 'this_pc']; kGrid.order = []; store.set('pk1', true); store.set('kgrid', kGrid); }
 const ICON_CHOICES = ['yildiz', 'oyun', 'sohbet', 'dalga', 'muzik', 'video', 'tarayici', 'klasor', 'gezgin', 'not', 'pc', 'kamera', 'hesap', 'ayar', 'kure', 'whatsapp', 'indir', 'gorev', 'saat', 'kilit', 'mikrofon', 'nota', 'tasi', 'ses'];
 function allTiles() {
-  const custom = customList.map((c, i) => ({ id: 'c:' + c.ad, ic: IKON[c.ikon] ? c.ikon : (/jarvis|raha/i.test(c.ad) ? 'kure' : 'yildiz'), tone: /jarvis|raha/i.test(c.ad) ? 't-cyan' : 't-gold', label: c.ad, custom: c.ad, run: () => tool('custom', { index: i }) }));
-  const map = new Map([...SC_DEF, ...custom].map(t => [t.id, t]));
+  const apps = appList.map(x => ({ id: 'a:' + x.key, key: x.key, label: x.ad, run: () => tool('uygulama_ac', { key: x.key }) }));
+  const custom = customList.map((c, i) => ({ id: 'c:' + c.ad, key: 'ozel', label: c.ad, custom: c.ad, run: () => tool('custom', { index: i }) }));
+  const map = new Map([MUZIK_TILE, ...apps, ...SYS_DEF, ...custom].map(t => [t.id, t]));
   const out = [];
   for (const id of kGrid.order) if (map.has(id)) { out.push(map.get(id)); map.delete(id); }
   return out.concat([...map.values()]);
@@ -843,13 +970,14 @@ function buildGrid() {
   for (const t of allTiles()) {
     const hid = kGrid.hidden.includes(t.id);
     if (hid && !editing) continue;
-    const b = document.createElement('button'); b.dataset.id = t.id; if (hid) b.classList.add('hid');
-    b.innerHTML = `<span class="q-ic ${t.tone}">${ikon(t.ic)}</span><span class="q-l"></span>` +
+    const b = document.createElement('button'); b.dataset.id = t.id; b.className = 'pk-app pk-press' + (t.wide ? ' pk-wide' : '') + (hid ? ' hid' : '');
+    if (!t.wide && window.markaRenk) { const c = markaRenk(t.key), n = parseInt(c.slice(1), 16); b.style.setProperty('--tc', `${n >> 16 & 255},${n >> 8 & 255},${n & 255}`); }
+    b.innerHTML = `<span class="pk-ic">${marka(t.key, t.label)}</span>` + (t.wide ? '<span class="pk-wt"><span class="q-l"></span><small class="pk-sub">tür seç, PC\'de hemen çalsın</small></span>' : '<span class="q-l"></span>') +
       (editing ? `<i class="q-badge">${ikon(hid ? 'gozKapali' : 'goz')}</i>` + (t.custom ? `<i class="q-del" title="Sil">${ikon('cop')}</i>` : '') : '');
     b.querySelector('.q-l').textContent = t.label;
     b.addEventListener('click', e => {
       if (dragged) return;
-      if (!editing) { buzz(); t.run(); return; }
+      if (!editing) { buzz(); pkPop(b); t.run(); return; }
       if (e.target.closest('.q-del')) { delCustom(t.custom); return; }
       const i = kGrid.hidden.indexOf(t.id); if (i >= 0) kGrid.hidden.splice(i, 1); else kGrid.hidden.push(t.id);
       saveGrid(); buildGrid();
@@ -858,15 +986,83 @@ function buildGrid() {
   }
   // ana ekran widget'ı için ilk 4 kısayol (sıralamayı Kumanda'daki Düzenle belirler)
   if (!editing) try {
-    const w = allTiles().filter(t => !kGrid.hidden.includes(t.id)).slice(0, 4).map(t => t.custom ? { ad: t.label, tool: 'custom', args: { index: customList.findIndex(c => c.ad === t.custom) } } : { ad: t.label, tool: t.id === 'status' ? 'pc_status' : 'pc_shortcut', args: t.id === 'status' ? {} : { name: t.id } });
+    const w = allTiles().filter(t => !kGrid.hidden.includes(t.id) && t.id !== 'muzik').slice(0, 4).map(t => t.custom ? { ad: t.label, tool: 'custom', args: { index: customList.findIndex(c => c.ad === t.custom) } } : t.id.startsWith('a:') ? { ad: t.label, tool: 'uygulama_ac', args: { key: t.key } } : { ad: t.label, tool: 'pc_shortcut', args: { name: t.id } });
     store.set('wkisayol', w);
   } catch {}
   if (editing) {
     const add = document.createElement('button'); add.className = 'q-add';
-    add.innerHTML = `<span class="q-ic t-gold">${ikon('arti')}</span><span class="q-l">Kısayol ekle</span>`;
+    add.className = 'pk-app pk-press q-add';
+    add.innerHTML = `<span class="pk-ic pk-ic-add">${ikon('arti')}</span><span class="q-l">Kısayol ekle</span>`;
     add.addEventListener('click', openAdd); g.appendChild(add);
   }
+  if (typeof pkYenidenSigdir === 'function') { iz('grid'); pkYenidenSigdir(); }
 }
+// Tablette uygulamaları kaydırmadan tek ekrana sığdır: sütun sayısını ve kutu boyunu boş alana göre seç
+// Görünüm: "Büyük" = büyük kutular, kaydırılır · "Sığdır" = hepsi tek ekrana sığar (kutu boyu boş alana göre)
+const kMod = () => store.get('kmod', 'sigdir');
+function pkModCiz() { $$('#pkMod button').forEach(b => b.classList.toggle('on', b.dataset.m === kMod())); }
+$$('#pkMod button').forEach(b => b.addEventListener('click', () => { buzz(); store.set('kmod', b.dataset.m); pkModCiz(); pkFit(); toast(b.dataset.m === 'sigdir' ? 'Kısayollar ekrana sığdırıldı' : 'Büyük kutular · aşağı kaydırabilirsin'); }));
+pkModCiz();
+function pkHesap(g, m, n) {
+  const gap = 12, W = g.clientWidth, mr = m.getBoundingClientRect();
+  const H = mr.bottom - (g.getBoundingClientRect().top + m.scrollTop) - 20;
+  let en = null;
+  for (let c = 4; c <= 14; c++) {
+    const w = (W - gap * (c - 1)) / c, r = Math.ceil(n / c), h = Math.min((H - gap * (r - 1)) / r, w * 1.1, 150);
+    if (!en || h > en.h) en = { c, h };
+  }
+  return en;
+}
+const pkIz = []; let pkIzGonder = 0;
+function iz(t) { pkIz.push((performance.now() / 1000).toFixed(1) + ' ' + t); if (pkIz.length > 60) pkIz.shift(); pkIzGonder = 1; }
+let pkSonAnahtar = '';
+let pkEkranSon = '';
+function pkEkranBildir(en) { // sığdırmayı farklı tabletlere göre iyileştirmek için: yalnızca ekran ölçüsü PC'ye yazılır
+  const k = { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, yon: innerWidth > innerHeight ? 'yatay' : 'dikey', sigdi: !!en && en.h >= 44, kutu: en ? Math.round(en.h) : 0, tarayici: (navigator.userAgent.match(/Chrome\/[\d.]+/) || [''])[0], ar: CSS.supports('aspect-ratio', '1/1'), tam: document.body.classList.contains('k-full') };
+  const a = JSON.stringify(k); if (a === pkEkranSon || !pin) return; pkEkranSon = a; api('ekran', k).catch(() => {});
+}
+function pkFit() {
+  const g = $('#grid'), m = $('#v-kisayol .pk-main'), v = $('#v-kisayol'); if (!g || !m) return;
+  // aynı ekran ölçüsü ve aynı içerik için yeniden hesaplama yok: kutular kendi kendine oynamasın
+  const anahtar = [current, editing, kMod(), document.body.classList.contains('k-full'), Math.round(m.clientWidth), g.children.length, $('#oyunlar').children.length, innerWidth, innerHeight].join('|'); // alan yüksekliği bilerek yok: sığdırmanın kendi değişikliği yeniden hesaplatmasın
+  if (anahtar === pkSonAnahtar) return;
+  pkSonAnahtar = anahtar; iz('fit ' + anahtar);
+  g.classList.remove('pk-fit', 'pk-kucuk', 'pk-mn', 'pk-mn2'); v.classList.remove('pk-sikis', 'pk-sikis2');
+  if (current === 'kisayol' && !editing) pkEkranBildir(null);
+  if (current !== 'kisayol' || editing || kMod() !== 'sigdir' || !matchMedia('(orientation:landscape) and (min-width:700px)').matches) return;
+  const n = [...g.children].reduce((t, b) => t + (b.classList.contains('pk-wide') ? 2 : 1), 0); if (!n) return;
+  let en = pkHesap(g, m, n);
+  if (en.h < 88) { v.classList.add('pk-sikis'); en = pkHesap(g, m, n); } // oyun kartlarını küçült, yer aç
+  if (en.h < 64) { v.classList.add('pk-sikis2'); en = pkHesap(g, m, n); } // daha da sık: başlıklar küçük, oyunlar ince şerit
+  pkEkranBildir(en);
+  if (en.h < 44) { v.classList.remove('pk-sikis', 'pk-sikis2'); return; } // okunmayacak kadar küçükse kaydırma kalsın
+  g.style.setProperty('--pk-cols', en.c); g.style.setProperty('--pk-h', Math.floor(en.h) + 'px');
+  g.classList.add('pk-fit'); g.classList.toggle('pk-kucuk', en.h < 112); g.classList.toggle('pk-mn', en.h < 70); g.classList.toggle('pk-mn2', en.h < 56);
+  if (m.scrollHeight > m.clientHeight + 2) m.scrollTop = 0;
+  iz('sonuc ' + en.c + 'x' + Math.floor(en.h) + ' ' + v.className.replace('view light pk on', '').trim());
+}
+let pkFitT; const pkFitSonra = () => { cancelAnimationFrame(pkFitT); pkFitT = requestAnimationFrame(pkFit); };
+const pkYenidenSigdir = () => { pkSonAnahtar = ''; pkFitSonra(); };
+if (window.ResizeObserver) { const ro = new ResizeObserver(pkFitSonra); ro.observe($('#v-kisayol .pk-main')); }
+window.addEventListener('resize', () => { iz('resize ' + innerWidth + 'x' + innerHeight); pkFitSonra(); });
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(pkYenidenSigdir);
+let pkKonumSon = null; // tablette bir kutu yer değiştirirse hangisi olduğunu kaydet
+setInterval(() => {
+  if (current !== 'kisayol' || document.hidden) { pkKonumSon = null; return; }
+  const el = [...document.querySelectorAll('#grid > *, #v-kisayol .pk-card, #v-kisayol .pk-tile, #oyunlar > *, #v-kisayol .pk-main, #v-kisayol .pk-side')];
+  const k = el.map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)].join(','); });
+  k.push('kaydir ' + $('#v-kisayol .pk-main').scrollTop + ',' + $('#v-kisayol .pk-side').scrollTop + ',' + $('#oyunlar').scrollLeft);
+  if (pkKonumSon && pkKonumSon.length === k.length) {
+    const fark = k.map((x, i) => x !== pkKonumSon[i] ? i : -1).filter(i => i >= 0);
+    if (fark.length) iz('kayma ' + fark.length + ' oge: ' + fark.slice(0, 4).map(i => (el[i] ? (el[i].className || el[i].id).toString().split(' ')[0] : 'kaydir') + ' ' + pkKonumSon[i] + '>' + k[i]).join(' | '));
+  }
+  pkKonumSon = k;
+}, 700);
+setInterval(() => { // iz kaydını PC'ye yaz (yalnızca ekran/yerleşim olayları)
+  if (!pkIzGonder || !pin) return; pkIzGonder = 0;
+  api('ekran', { w: innerWidth, h: innerHeight, dpr: devicePixelRatio || 1, yon: innerWidth > innerHeight ? 'yatay' : 'dikey', sigdi: $('#grid').classList.contains('pk-fit'), kutu: parseInt($('#grid').style.getPropertyValue('--pk-h')) || 0, tarayici: (navigator.userAgent.match(/Chrome\/[\d.]+/) || [''])[0], ar: true, tam: document.body.classList.contains('k-full'), iz: pkIz.slice(-60) }).catch(() => {});
+}, 5000);
+
 // Düzenleme modunda sürükleyerek sıralama
 let drag = null, dragged = false;
 $('#grid').addEventListener('pointerdown', e => {
@@ -912,6 +1108,100 @@ async function delCustom(ad) {
   try { const d = await api('kisayol', { islem: 'sil', ad }); customList = d.custom; buildGrid(); toast('Kısayol silindi'); } catch (er) { toast(er.message, true); }
 }
 buildGrid();
+
+// ---- Oyunlar şeridi: PC'deki oyunlar kendi kapaklarıyla, soldan sağa ----
+const kapakUrl = new Map();
+let oyunList = store.get('oyunCache', []), oyunYuklendi = 0;
+function oyunKart(o) {
+  const b = document.createElement('button'); b.className = 'pk-game pk-press'; b.dataset.oyun = o.id; b.setAttribute('aria-label', o.ad + ' oyna'); b.title = o.ad;
+  const harf = o.ad.split(/\s+/).filter(w => /^[\p{L}\d]/u.test(w)).slice(0, 3).map(w => w[0]).join('').toUpperCase();
+  b.innerHTML = `<span class="pk-cover"><span class="pk-mono">${harf}</span></span><span class="pk-shine"></span><span class="pk-gname"><b></b><small></small></span><span class="pk-play">${ikon('oynat')}</span>`;
+  b.querySelector('b').textContent = o.ad; b.querySelector('small').textContent = o.kaynak === 'PC' ? 'Oyna' : o.kaynak;
+  b.addEventListener('click', () => { buzz(); pkPop(b); oyunBaslat(o, b); });
+  kapakYukle(o, b);
+  return b;
+}
+async function kapakYukle(o, b) {
+  let u = kapakUrl.get(o.id);
+  if (u === undefined) {
+    kapakUrl.set(o.id, null);
+    try { const r = await fetch('/api/oyun/kapak?id=' + o.id, { headers: { 'x-pin': pin } }); u = r.ok ? URL.createObjectURL(await r.blob()) : null; } catch { u = null; }
+    kapakUrl.set(o.id, u);
+  }
+  if (u) { const c = b.querySelector('.pk-cover'); c.style.backgroundImage = `url("${u}")`; c.classList.add('has'); b.classList.add('kapakli'); }
+}
+function oyunKaydirIpucu() { // sağda/solda gizli oyun varsa kenarda yumuşak geçiş göster
+  const box = $('#oyunlar'), w = box.parentElement; if (!w) return;
+  w.classList.toggle('pk-gsag', box.scrollLeft + box.clientWidth < box.scrollWidth - 4);
+  w.classList.toggle('pk-gsol', box.scrollLeft > 4);
+}
+$('#oyunlar').addEventListener('scroll', oyunKaydirIpucu, { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(oyunKaydirIpucu));
+function oyunCiz() {
+  if (typeof pkYenidenSigdir === 'function') { iz('oyun'); setTimeout(pkYenidenSigdir, 0); }
+  const box = $('#oyunlar'); box.innerHTML = '';
+  $('#oyunSay').textContent = oyunList.length ? oyunList.length + ' oyun bulundu' : 'oyun bulunamadı';
+  if (!oyunList.length) { box.innerHTML = '<div class="pk-empty">PC\'de oyun bulunamadı. Steam, Epic, EA, Ubisoft ve Xbox oyunları kendiliğinden burada görünür.</div>'; return; }
+  oyunList.forEach((o, i) => { const k = oyunKart(o); k.style.setProperty('--i', i); box.appendChild(k); });
+  requestAnimationFrame(oyunKaydirIpucu);
+}
+async function loadOyunlar(yenile) {
+  if (!pin) return;
+  if (!yenile && Date.now() - oyunYuklendi < 60000) return;
+  if (oyunList.length && !$('#oyunlar .pk-game[data-oyun]')) oyunCiz();
+  try {
+    const d = await api('oyunlar' + (yenile ? '?yenile=1' : ''));
+    oyunYuklendi = Date.now();
+    const yeni = JSON.stringify(d.list) !== JSON.stringify(oyunList);
+    oyunList = d.list || []; store.set('oyunCache', oyunList);
+    if (yeni || yenile || !$('#oyunlar .pk-game[data-oyun]')) oyunCiz();
+    if (yenile) toast(oyunList.length + ' oyun bulundu');
+  } catch (e) { if (!oyunList.length) $('#oyunSay').textContent = 'aranamadı'; }
+}
+$('#oyunYenile').addEventListener('click', e => { const b = e.currentTarget; b.classList.add('spin'); loadOyunlar(true).finally(() => setTimeout(() => b.classList.remove('spin'), 400)); });
+let launchT;
+function oyunBaslat(o, kart) {
+  const L = $('#pkLaunch'), img = $('#pkLaunchImg'), u = kapakUrl.get(o.id);
+  img.style.backgroundImage = u ? `url("${u}")` : ''; img.classList.toggle('has', !!u);
+  img.textContent = u ? '' : kart.querySelector('.pk-mono').textContent;
+  $('#pkLaunchAd').textContent = o.ad;
+  L.hidden = false; L.classList.remove('out'); void L.offsetWidth; L.classList.add('in');
+  clearTimeout(launchT); launchT = setTimeout(() => { L.classList.add('out'); setTimeout(() => { L.hidden = true; L.classList.remove('in', 'out'); }, 380); }, 2200);
+  tool('oyun_ac', { id: o.id });
+}
+$('#pkLaunch').addEventListener('click', () => { clearTimeout(launchT); $('#pkLaunch').hidden = true; });
+
+// ---- Premium dokunuş (tüm uygulama): basınca yaylanır, parmağın değdiği yerden ışık halkası yayılır ----
+function pkPop(el) { el.classList.remove('pk-pop'); void el.offsetWidth; el.classList.add('pk-pop'); }
+const FX_SEL = 'button, .pk-press, [role=button], label.opt, .scn-tile';
+const FX_DISLA = '.pad, #v-sahne canvas, .px-bars, .kpop, input, textarea, select';
+function fxHalka(el, x, y) {
+  const cs = getComputedStyle(el);
+  if (cs.position === 'static') el.style.position = 'relative';
+  let w = el.querySelector(':scope > .fx-w');
+  if (!w) { w = document.createElement('span'); w.className = 'fx-w'; el.appendChild(w); }
+  const r = el.getBoundingClientRect(), d = Math.max(r.width, r.height) * 2.2;
+  const rp = document.createElement('i'); rp.className = 'fx-rip';
+  rp.style.cssText = `width:${d}px;height:${d}px;left:${x - r.left - d / 2}px;top:${y - r.top - d / 2}px`;
+  w.appendChild(rp); setTimeout(() => rp.remove(), 650);
+}
+let fxEl = null;
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest(FX_SEL); if (!el || el.disabled || (el.closest(FX_DISLA) && !el.closest('.kpop-box button'))) return;
+  if (isLite()) return;
+  fxHalka(el, e.clientX, e.clientY);
+  if (el.classList.contains('pk-press')) return; // Kumanda kartlarının kendi yaylanması var
+  if (el.closest('#grid.editing')) return;
+  fxEl = el; el.classList.remove('fx-pop'); el.classList.add('fx-down');
+}, { passive: true });
+function fxBirak() {
+  const el = fxEl; if (!el) return; fxEl = null;
+  el.classList.remove('fx-down');
+  if (getComputedStyle(el).animationName === 'none') { void el.offsetWidth; el.classList.add('fx-pop'); setTimeout(() => el.classList.remove('fx-pop'), 560); }
+}
+document.addEventListener('pointerup', fxBirak, { passive: true });
+document.addEventListener('pointercancel', fxBirak, { passive: true });
+document.addEventListener('click', e => { const el = e.target.closest('.pk-press:not(.pk-app):not(.pk-game)'); if (el) pkPop(el); }, true);
 
 // Kumanda görünüm ayarları
 const kOpt = Object.assign({ theme: 'dark', tile: 'm', labels: 'on', vibe: true, start: 'last', delay: 30 }, store.get('kopt', {}));
@@ -1019,7 +1309,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('#popMuzik [data-tool], #popGuc .quick button')) setTimeout(kpopClose, 150);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') kpopClose(); });
-setInterval(() => { if (!document.hidden && current === 'kisayol' && pin) loadMixer(); }, 6000); // pencere kapalıyken de özet güncel kalır
+setInterval(() => { if (!document.hidden && current === 'kisayol' && pin) loadMixer(); }, 12000); // pencere kapalıyken de özet güncel kalır
 
 async function refreshState(throwIt) {
   try {
@@ -1033,8 +1323,8 @@ async function refreshState(throwIt) {
     $('#micBtnPc').hidden = !s.mic || s.mic === 'none';
     $('#micBtnPc').classList.toggle('off', s.mic === 'off');
     $('#micState').textContent = s.mic === 'off' ? 'kapalı — karşı taraf seni duymaz' : 'açık';
-    $('#micBtnPc .p-ic').className = 'p-ic ' + (s.mic === 'off' ? 't-red' : 't-green');
-    $('#micBtnPc .p-ic').innerHTML = ikon(s.mic === 'off' ? 'mikrofonKapali' : 'mikrofon');
+    const micIc = $('#micBtnPc .p-ic');
+    if (micIc) { micIc.className = 'p-ic ' + (s.mic === 'off' ? 't-red' : 't-green'); micIc.innerHTML = ikon(s.mic === 'off' ? 'mikrofonKapali' : 'mikrofon'); }
     const cl = JSON.stringify(s.custom || []);
     if (cl !== JSON.stringify(customList)) { customList = s.custom || []; buildGrid(); }
     $('#cHost').querySelector('b').textContent = s.host; $('#cHost .led').classList.add('ok');
@@ -1106,6 +1396,19 @@ function audioCtx() { if (!actx) actx = new (window.AudioContext || window.webki
 
 // ================= Ayarlar =================
 $('#openSettings').addEventListener('click', () => { $('#settingsModal').hidden = false; });
+(function temaSecimi() {
+  const box = $('#optTema'); if (!box) return;
+  for (const [k, [ad, t]] of Object.entries(TEMALAR)) {
+    const b = document.createElement('button'); b.className = 'tema-b'; b.dataset.v = k; b.style.setProperty('--tb', `linear-gradient(135deg,${t.join(',')})`);
+    b.innerHTML = '<i></i><small></small>'; b.querySelector('small').textContent = ad;
+    b.addEventListener('click', () => {
+      store.set('tema', k); temaUygula(k); $$('#optTema button').forEach(x => x.classList.toggle('on', x === b));
+      buildGrid(); applyClock(); toast('Renk teması: ' + ad);
+    });
+    box.appendChild(b);
+  }
+  $$('#optTema button').forEach(x => x.classList.toggle('on', x.dataset.v === store.get('tema', 'altin')));
+})();
 $('#closeSettings').addEventListener('click', () => { $('#settingsModal').hidden = true; });
 $('#changePin').addEventListener('click', () => { $('#settingsModal').hidden = true; askPin(); });
 $('#optKeepOn').checked = store.get('keepOn', true);
@@ -1267,7 +1570,7 @@ const PH = { odak: ['ODAKLAN', '#EEB92B'], kisa: ['KISA MOLA', '#34f5a8'], uzun:
 let tmShown = '';
 const tmLeft = () => TM.run ? Math.max(0, (TM.end - Date.now()) / 1000) : TM.left;
 const tmSave = () => store.set('timer', TM);
-function tmSetPhase(ph) { TM.phase = ph; TM.total = TM.left = (ph === 'sayac' ? TM.set : ph === 'odak' ? TM.pomo[0] : ph === 'kisa' ? TM.pomo[1] : TM.pomo[2]) * 60; }
+function tmSetPhase(ph) { TM.phase = ph; TM.total = TM.left = ph === 'sayac' ? (TM.setS || TM.set * 60) : (ph === 'odak' ? TM.pomo[0] : ph === 'kisa' ? TM.pomo[1] : TM.pomo[2]) * 60; }
 function tmStart() { if (TM.left <= 0) tmSetPhase(TM.phase); TM.run = true; TM.end = Date.now() + TM.left * 1000; tmSave(); tmDraw(true); }
 function tmPause() { TM.left = tmLeft(); TM.run = false; tmSave(); tmDraw(true); }
 function tmReset() { TM.run = false; if (TM.mode === 'pomodoro') { TM.round = 1; tmSetPhase('odak'); } else tmSetPhase('sayac'); tmSave(); tmDraw(true); }
@@ -1298,14 +1601,15 @@ $('#tdone').addEventListener('click', tdoneHide);
 const fmtTm = s => { s = Math.ceil(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; return (h ? h + ':' + pad2(m) : pad2(m)) + ':' + pad2(ss); };
 function tmPresets() {
   const list = TM.mode === 'pomodoro' ? [[25, 5, 15], [50, 10, 20], [15, 3, 10]] : [1, 3, 5, 10, 15, 20, 30, 45, 60, 90];
-  $('#tmPresets').innerHTML = list.map(v => Array.isArray(v) ? `<button data-pomo="${v.join(',')}" class="${v.join() === TM.pomo.join() ? 'on' : ''}">${v[0]} · ${v[1]} dk</button>` : `<button data-min="${v}" class="${v === TM.set ? 'on' : ''}">${v} dk</button>`).join('');
+  $('#tmPresets').innerHTML = list.map(v => Array.isArray(v) ? `<button data-pomo="${v.join(',')}" class="${v.join() === TM.pomo.join() ? 'on' : ''}">${v[0]} · ${v[1]} dk</button>` : `<button data-min="${v}" class="${!TM.setS && v === TM.set ? 'on' : ''}">${v} dk</button>`).join('');
 }
 function tmDraw(force) {
   const v = $('#v-zaman'), left = tmLeft(), [name, col] = PH[TM.phase] || PH.sayac, txt = fmtTm(left);
-  v.dataset.st = TM.run ? 'run' : 'dur'; v.style.setProperty('--tc', col);
+  v.dataset.st = TM.run ? 'run' : 'dur'; v.dataset.draw = curFont().draw || 'text'; v.dataset.ph = TM.phase;
+  v.classList.toggle('clk-grad', $('#v-saat').classList.contains('clk-grad')); v.classList.toggle('clk-grad-anim', $('#v-saat').classList.contains('clk-grad-anim'));
   $$('#tmMode button').forEach(b => b.classList.toggle('on', b.dataset.v === TM.mode));
   $('#tmPhase').textContent = TM.mode === 'pomodoro' ? `${name} · ${TM.round}/4` : name;
-  if (force || txt !== tmShown) { tmShown = txt; $('#tmBig').textContent = txt; }
+  if (force || txt !== tmShown) { tmShown = txt; const f = curFont(); if (f.draw) $('#tmBig').innerHTML = [...txt].map(ch => glyphFor(f, ch)).join(''); else $('#tmBig').textContent = txt; }
   $('#tmBar').style.width = (TM.total ? Math.min(100, (1 - left / TM.total) * 100) : 0).toFixed(2) + '%';
   $('#tmGo').innerHTML = TM.run ? '<svg class="ik" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>' : ikon('oynat');
   $('#tmSkip').hidden = TM.mode !== 'pomodoro';
@@ -1318,12 +1622,59 @@ $$('#tmMode button').forEach(b => b.addEventListener('click', () => { if (TM.mod
 $('#tmPresets').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return; buzz();
   if (b.dataset.pomo) { TM.pomo = b.dataset.pomo.split(',').map(Number); if (!TM.run) tmSetPhase(TM.phase); }
-  else { TM.set = Number(b.dataset.min); TM.run = false; tmSetPhase('sayac'); }
+  else { TM.set = Number(b.dataset.min); TM.setS = 0; TM.run = false; tmSetPhase('sayac'); }
   tmSave(); tmDraw(true);
 });
+// ---- Süreyi elle ayarla: saat / dakika / saniye (Pomodoro'da odak / kısa / uzun mola) ----
+let tmTaslak = [];
+function tmPickCiz() {
+  const pomo = TM.mode === 'pomodoro';
+  const alan = pomo ? [['ODAK', 'dk', 1, 180], ['KISA MOLA', 'dk', 1, 60], ['UZUN MOLA', 'dk', 1, 90]] : [['SAAT', 'sa', 0, 23], ['DAKİKA', 'dk', 0, 59], ['SANİYE', 'sn', 0, 59]];
+  $('#tmSetTitle').textContent = pomo ? 'Pomodoro sürelerini ayarla' : 'Süreyi ayarla';
+  $('#tmPick').innerHTML = alan.map(([ad, bir], i) => `<div class="tm-col" data-i="${i}"><small>${ad}</small><button class="tm-ar pk-press" data-d="1" aria-label="Artır">${ikon('yukari')}</button><b>${pad2(tmTaslak[i])}</b><em>${bir}</em><button class="tm-ar pk-press" data-d="-1" aria-label="Azalt">${ikon('asagi')}</button></div>`).join('');
+  $('#tmPick').dataset.min = alan.map(a => a[2]).join(','); $('#tmPick').dataset.max = alan.map(a => a[3]).join(',');
+  $('#tmQuick').innerHTML = pomo ? '' : ['+10 sn', '+1 dk', '+5 dk', '+15 dk', 'Sıfırla'].map(t => `<button class="pk-press" data-q="${t}">${t}</button>`).join('');
+}
+function tmPickAc() {
+  if (TM.mode === 'pomodoro') tmTaslak = [...TM.pomo];
+  else { const t = TM.setS || TM.set * 60; tmTaslak = [Math.floor(t / 3600), Math.floor(t % 3600 / 60), t % 60]; }
+  tmPickCiz(); kpopOpen('popTm');
+}
+$('#tmSetBtn').addEventListener('click', () => { buzz(); tmPickAc(); });
+$('#tmBig').addEventListener('click', e => { if (!TM.run) { e.stopPropagation(); buzz(); tmPickAc(); } });
+let tmTekrar = null;
+function tmAdim(btn) {
+  const col = btn.closest('.tm-col'), i = +col.dataset.i, d = +btn.dataset.d;
+  const mn = $('#tmPick').dataset.min.split(',').map(Number)[i], mx = $('#tmPick').dataset.max.split(',').map(Number)[i];
+  let v = tmTaslak[i] + d; if (v > mx) v = mn; if (v < mn) v = mx; tmTaslak[i] = v; col.querySelector('b').textContent = pad2(v);
+}
+$('#tmPick').addEventListener('pointerdown', e => {
+  const b = e.target.closest('.tm-ar'); if (!b) return; buzz(); tmAdim(b);
+  clearInterval(tmTekrar); const t0 = setTimeout(() => { tmTekrar = setInterval(() => tmAdim(b), 80); }, 400);
+  const bitir = () => { clearTimeout(t0); clearInterval(tmTekrar); window.removeEventListener('pointerup', bitir); window.removeEventListener('pointercancel', bitir); };
+  window.addEventListener('pointerup', bitir); window.addEventListener('pointercancel', bitir);
+});
+$('#tmQuick').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return; buzz();
+  let t = tmTaslak[0] * 3600 + tmTaslak[1] * 60 + tmTaslak[2];
+  t = b.dataset.q === 'Sıfırla' ? 0 : Math.min(t + ({ '+10 sn': 10, '+1 dk': 60, '+5 dk': 300, '+15 dk': 900 })[b.dataset.q], 23 * 3600 + 59 * 60 + 59);
+  tmTaslak = [Math.floor(t / 3600), Math.floor(t % 3600 / 60), t % 60]; tmPickCiz();
+});
+$('#tmOk').addEventListener('click', () => {
+  buzz();
+  if (TM.mode === 'pomodoro') { TM.pomo = [...tmTaslak]; TM.run = false; tmSetPhase(TM.phase); }
+  else {
+    const t = tmTaslak[0] * 3600 + tmTaslak[1] * 60 + tmTaslak[2];
+    if (!t) { toast('Süre 0 olamaz', true); return; }
+    TM.setS = t; TM.run = false; tmSetPhase('sayac');
+  }
+  tmSave(); tmDraw(true); kpopClose(); toast('Süre ayarlandı: ' + fmtTm(TM.total));
+});
+
 setInterval(() => { if (TM.run && Date.now() >= TM.end) tmDone(); if (current === 'zaman' && !document.hidden) tmDraw(); }, 250);
 window.addEventListener('resize', () => { if (current === 'zaman') tmDraw(true); });
 for (const id of ['#v-oyun', '#v-zaman']) $(id).addEventListener('click', e => {
+  if (e.target.closest('.kpop')) return;
   if (e.target.closest('button,canvas,.seg')) { poke(); return; }
   if (!APP && !document.fullscreenElement) document.documentElement.requestFullscreen?.().catch(() => {});
   if (document.body.classList.contains('clk-ui')) { clearTimeout(idleT); document.body.classList.add('immersive'); document.body.classList.remove('clk-ui'); } else poke();
@@ -1556,8 +1907,8 @@ function micDraw(st) {
   $('#micBigT').textContent = none ? 'MİKROFON YOK' : off ? 'MİK KAPALI' : 'MİK AÇIK';
   $('#micBigS').textContent = none ? 'PC\'de mikrofon bulunamadı' : off ? 'Karşı taraf seni duymuyor · dokun: aç' : 'Seni duyuyorlar · dokun: kapat';
   $('#micBig .micbig-ic').innerHTML = ikon(off ? 'mikrofonKapali' : 'mikrofon');
-  $('#micTileSt').textContent = none ? 'bulunamadı' : off ? 'KAPALI' : 'AÇIK';
-  $('#micTileIc').className = 'p-ic ' + (off ? 't-red' : 't-green'); $('#micTileIc').innerHTML = ikon(off ? 'mikrofonKapali' : 'mikrofon');
+  if ($('#micTileSt')) $('#micTileSt').textContent = none ? 'bulunamadı' : off ? 'KAPALI' : 'AÇIK';
+  $('#micTileIc').className = 'pk-ci ' + (off ? 'pk-c-red' : 'pk-c-green'); $('#micTileIc').innerHTML = ikon(off ? 'mikrofonKapali' : 'mikrofon');
   $$('.gm-mic').forEach(b => { b.classList.toggle('off', off); b.hidden = none; b.querySelector('span').innerHTML = ikon(off ? 'mikrofonKapali' : 'mikrofon'); });
 }
 document.addEventListener('click', e => { if (e.target.closest('[data-micbig]')) { e.stopPropagation(); buzz(); $('#micBig').hidden = false; refreshState(); } }, true);
