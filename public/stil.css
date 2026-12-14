@@ -1644,3 +1644,9 @@ body.k-dark #v-kisayol.pk,body.k-dark #v-pad.pk,#v-pad.tp{--pk-bg:#0a0a0c;--pk-c
   .pk-mark{width:calc(46px * 860 / 510)}
   #v-kisayol.pk-sikis .pk-mark{width:calc(38px * 860 / 510)}
 }
+/* eski Chrome: kısayol adı kutudan taşmasın, sonu "…" ile kesilsin */
+#v-kisayol.pk #grid.pk-fit .q-l{width:100%;min-width:0;box-sizing:border-box;padding:0 2px}
+/* Uygulama sesi: simge solda, yazı sağda — grid yerine her tarayıcıda aynı çalışan konumlama */
+#v-kisayol.pk .pk-tile.pk-tile-w{display:flex!important;flex-direction:column;justify-content:center;align-items:flex-start;position:relative;padding-left:61px!important;min-height:58px!important}
+#v-kisayol.pk .pk-tile.pk-tile-w .pk-ci{position:absolute;left:13px;top:50%;margin:-17px 0 0!important}
+#v-kisayol.pk .pk-tile.pk-tile-w b,#v-kisayol.pk .pk-tile.pk-tile-w small{align-self:auto;margin:0}

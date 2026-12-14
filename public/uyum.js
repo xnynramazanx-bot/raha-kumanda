@@ -76,6 +76,14 @@
     var cg = px(cs.columnGap), rg = px(cs.rowGap);
     if (!cg && !rg) return;
     var yon = cs.flexDirection, sar = cs.flexWrap !== 'nowrap', ilk = true;
+    // simgeden sonra düz yazı geliyorsa (ör. "🔇 Sessiz") boşluğu simgenin sağına ver
+    for (var j = 0; j < el.childNodes.length - 1; j++) {
+      var n = el.childNodes[j], s2 = el.childNodes[j + 1];
+      if (n.nodeType === 1 && s2.nodeType === 3 && /\S/.test(s2.nodeValue) && !n.hasAttribute('data-gapy')) {
+        n.setAttribute('data-gapy', '');
+        if (yon.indexOf('column') === 0) n.style.marginBottom = rg + 'px'; else n.style.marginRight = cg + 'px';
+      }
+    }
     for (var i = 0; i < el.children.length; i++) {
       var k = el.children[i];
       if (k.hasAttribute('data-gap')) { ilk = false; continue; }
