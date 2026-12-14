@@ -87,6 +87,7 @@ const IMM = new Set(['saat', 'muzik', 'sahne', 'video', 'oyun', 'zaman', 'ekran'
 let current = 'saat', idleT;
 function show(view) {
   if (view === 'raha') view = 'saat'; // RAHA asistanı kaldırıldı
+  if (view === 'video') view = 'sahne'; // Video sekmesi kaldırıldı (stok videolar dağıtılmıyor)
   current = view; store.set('tab', view);
   const sec = view === 'video' ? 'sahne' : view; // Video sekmesi sahne ekranını videolarla kullanır
   $$('.view').forEach(v => v.classList.toggle('on', v.id === 'v-' + sec));

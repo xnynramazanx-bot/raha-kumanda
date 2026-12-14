@@ -58,7 +58,6 @@ node server.js            # sunucuyu başlat
 ```
 
 - **Oyun modu FPS ölçümü** için Intel [PresentMon](https://github.com/GameTechDev/PresentMon) (MIT) gerekir; `PresentMon.exe`'yi `araclar/` klasörüne koy.
-- **Sahne videoları** telif nedeniyle depoda yok; `public/sahne-video/` klasörüne kendi `.mp4` dosyalarını koyabilirsin.
 - Android imzalama anahtarı depoda yoktur; ilk derlemede senin için yeni bir anahtar oluşturulur.
 
 ## Lisans
