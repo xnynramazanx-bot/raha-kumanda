@@ -7,9 +7,11 @@ sertifika.pfx
 android/imza-parola.txt
 *.log
 
-# --- Derleme çıktıları (GitHub Releases'ten dağıtılır) ---
+# --- Derleme çıktıları (yalnızca indirilecek iki dosya depoda) ---
 *.exe
 *.apk
+!/RAHA-Kumanda-Kurulum.exe
+!/android/RAHA-Kumanda.apk
 android/build/
 exe/raha.ico
 

@@ -6,50 +6,43 @@ Eski tablet ya da telefonunu bilgisayarının kumandasına ve
 akıllı masa ekranına çevirir.
 
 
-1) BİLGİSAYARA KURULUM
-----------------------
-- "RAHA-Kumanda-Kurulum.exe" dosyasını indir:
-  github.com/xnynramazanx-bot/raha-kumanda/releases
-  (sayfada en yeni sürümün altındaki "Assets" kısmında).
-- İndirdiğin dosyayı çalıştır, "Kur"a bas.
-- Windows "bilgisayarınız korundu" derse: "Ek bilgi" > "Yine de çalıştır".
-- İlk açılışta Windows Güvenlik Duvarı izin sorarsa
-  "Özel ağlar" işaretli olarak "Erişime izin ver"e bas.
-- Kurulunca saatin yanında RAHA Kumanda simgesi çıkar.
-  Simgeye çift tıkla: bağlantı adresi ve 6 haneli PIN görünür.
+1) BİLGİSAYARA KUR
+------------------
+- "RAHA-Kumanda-Kurulum.exe" dosyasını aç, "Kur"a bas.
+- Windows uyarı verirse: "Ek bilgi" > "Yine de çalıştır".
+- Güvenlik Duvarı sorarsa: "Erişime izin ver".
+- Saatin yanında RAHA Kumanda simgesi çıkar. Çift tıkla:
+  6 haneli PIN'i orada görürsün.
 
 
-2) TELEFON / TABLETE KURULUM
-----------------------------
-- Aynı sayfadaki "RAHA-Kumanda.apk" dosyasını telefona at
-  ve kur ("Bilinmeyen kaynaklara izin ver" diye sorarsa izin ver).
-- Telefon ve bilgisayar AYNI Wi-Fi ağında olmalı.
-- Uygulamayı aç: bilgisayarını kendisi bulur, "Bağlan"a dokun.
-- Bilgisayardaki 6 haneli PIN'i gir. Bu kadar!
+2) TELEFONA / TABLETE KUR
+-------------------------
+- "android" klasöründeki "RAHA-Kumanda.apk" dosyasını
+  telefona at ve kur.
+- Telefon ve bilgisayar AYNI Wi-Fi'de olsun.
+- Uygulamayı aç, "Bağlan"a dokun, PIN'i gir. Bitti!
 
 
 3) KULLANIM
 -----------
-Saat ........ Masa saati, hava durumu, PC sıcaklığı.
-              Saate dokun > "Özelleştir": renk, yazı tipi, stil.
-Kumanda ..... Ses, parlaklık, uygulama kısayolları, güç.
-Müzik ....... Çalan şarkı dev ekranda; tür seç, geç, durdur.
+Saat ........ Masa saati. Saate dokun > "Özelleştir".
+Kumanda ..... Ses, parlaklık, kısayollar, güç.
+Müzik ....... Çalan şarkı dev ekranda.
 Sahne ....... Müzikle oynayan piksel manzaralar.
-Oyun ........ FPS, ekran kartı sıcaklığı ve kullanımı.
-PC Ekranı ... Tablet ikinci ekran olur, dokunarak kontrol et.
-Touchpad .... Telefonu fare gibi kullan.
-Dosya ....... Kumanda > "PC'ye gönder" ile fotoğraf/dosya gönder.
+Oyun ........ FPS ve ekran kartı sıcaklığı.
+PC Ekranı ... Tablet ikinci ekran olur.
+Touchpad .... Telefon fare olur.
+Dosya ....... Telefondan PC'ye dosya gönder.
 Ayarlar ..... Kumanda ekranında sağ üstteki dişli.
 
 
 4) SORUN ÇÖZME
 --------------
-- Bağlanmıyor: Bilgisayarda simge var mı? Aynı Wi-Fi'de misin?
+- Bağlanmıyor: Simge saatin yanında mı? Aynı Wi-Fi'de misin?
   Uygulamada "Tekrar ara"ya dokun.
 - PIN'i unuttum: Saatin yanındaki simgeye çift tıkla.
-- Simge yok: Başlat menüsünden "RAHA Kumanda"yı aç.
 
 
 5) KALDIRMA
 -----------
-Ayarlar > Uygulamalar > RAHA Kumanda > Kaldır.
+Windows Ayarlar > Uygulamalar > RAHA Kumanda > Kaldır.

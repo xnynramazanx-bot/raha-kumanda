@@ -57,4 +57,5 @@ $out = Join-Path (Split-Path $root) 'RAHA-Kumanda.apk'
 Run "$bt\apksigner.bat" sign --ks $ks --ks-key-alias raha --ks-pass "pass:$pw" --key-pass "pass:$pw" --out $out "$b\aligned.apk"
 Run "$bt\apksigner.bat" verify $out
 Remove-Item "$out.idsig" -ErrorAction SilentlyContinue
+Copy-Item $out (Join-Path $root 'RAHA-Kumanda.apk') -Force  # GitHub'da android klasöründen indirilir
 Write-Host ("`nHazır: $out  (" + [math]::Round((Get-Item $out).Length / 1KB) + " KB)")

@@ -22,6 +22,8 @@ Run $csc /nologo /target:winexe /optimize+ /codepage:65001 /define:KALDIR "/win3
 Write-Host '3/5 Dosyalar toplanıyor...'
 Copy-Item (Join-Path $root 'server.js'), (Join-Path $root 'yardimci.exe') $pk
 Copy-Item (Join-Path $root 'public') $pk -Recurse
+# sahne videoları stok görüntü: telif nedeniyle dağıtılmaz (kullanıcı kendi videosunu koyabilir)
+Get-ChildItem "$pk\public\sahne-video" -File -ErrorAction SilentlyContinue | Remove-Item -Force
 Copy-Item (Join-Path $root 'araclar\PresentMon.exe') "$pk\araclar\"
 $node = (Get-Command node -ErrorAction SilentlyContinue).Source
 if (-not $node) { $node = 'C:\Program Files\nodejs\node.exe' }
@@ -29,7 +31,7 @@ Copy-Item $node "$pk\node\node.exe"
 $nodeLic = Join-Path (Split-Path $node) 'LICENSE'
 if (Test-Path $nodeLic) { Copy-Item $nodeLic "$pk\node\LICENSE" }
 $apk = Join-Path $root 'RAHA-Kumanda.apk'
-if (Test-Path $apk) { Copy-Item $apk $pk }
+if (Test-Path $apk) { New-Item -ItemType Directory -Force "$pk\android" | Out-Null; Copy-Item $apk "$pk\android\" }  # BENIOKU ile aynı yer
 # BENIOKU: Not Defteri her sürümde Türkçe harfleri doğru göstersin diye UTF-8 BOM ile
 $txt = Get-Content (Join-Path $here 'BENIOKU.txt') -Raw -Encoding UTF8
 [IO.File]::WriteAllText("$pk\BENIOKU.txt", $txt, (New-Object Text.UTF8Encoding $true))

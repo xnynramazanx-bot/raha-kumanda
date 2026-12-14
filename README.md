@@ -19,11 +19,15 @@
 | 🖱️ **Touchpad** | Telefon fare ve klavye olur. |
 | 📁 **Dosya** | Telefondan PC'ye, PC'den telefona dosya gönder. |
 
-## Kurulum (kullanıcılar için)
+## Kurulum
 
-1. [Releases](../../releases) sayfasından **RAHA-Kumanda-Kurulum.exe**'yi indir ve çalıştır.
-2. Aynı sayfadaki **RAHA-Kumanda.apk**'yı telefona/tablete kur.
-3. Telefon ve bilgisayar aynı Wi-Fi'de olsun. Uygulama bilgisayarı kendisi bulur; saatin yanındaki simgede yazan 6 haneli PIN'i gir.
+**1. Bilgisayar:** Yukarıdaki dosya listesinden **`RAHA-Kumanda-Kurulum.exe`**'ye tıkla, sağ üstteki **indir (⬇)** düğmesine bas, indirdiğin dosyayı aç ve **Kur**'a bas.
+
+**2. Telefon / tablet:** **`android`** klasörüne gir, **`RAHA-Kumanda.apk`**'ya tıkla, **indir (⬇)**'e bas ve telefonda kur.
+
+**3. Bağlan:** Telefon ve bilgisayar aynı Wi-Fi'de olsun. Uygulamayı aç, **Bağlan**'a dokun ve bilgisayarda saatin yanındaki simgede yazan **6 haneli PIN**'i gir.
+
+> Windows uyarı verirse: **Ek bilgi → Yine de çalıştır**.
 
 Ayrıntılar: [BENIOKU.txt](BENIOKU.txt)
 
