@@ -1654,6 +1654,9 @@ body.k-dark #v-kisayol.pk,body.k-dark #v-pad.pk,#v-pad.tp{--pk-bg:#0a0a0c;--pk-c
 /* ================= OYUN ÖZETİ ================= */
 .gm-ozet{margin-left:auto;height:44px;padding:0 16px;border-radius:13px;border:1px solid rgba(238,185,43,.4);background:rgba(238,185,43,.1);color:#EEB92B;font-weight:700;font-size:13px;letter-spacing:.02em}
 .gm-ozet[hidden]{display:none}
+.gm-izin{margin-top:12px;height:44px;padding:0 18px;border-radius:13px;border:1px solid rgba(238,185,43,.5);background:#EEB92B;color:#1a1300;font-weight:800;font-size:14px}
+.gm-izin[hidden]{display:none}
+.gm-izin:disabled{opacity:.6}
 .kpop-box.gz{background:linear-gradient(180deg,#1d1f24,#121316);color:#fff;border-color:rgba(238,185,43,.25)}
 .kpop-box.gz .kpop-head{border-color:rgba(255,255,255,.08)}
 .kpop-box.gz .kpop-x{color:#ddd}

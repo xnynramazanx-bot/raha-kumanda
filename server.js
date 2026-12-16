@@ -260,7 +260,7 @@ async function netRate() {
 // FPS: Intel PresentMon (araclar/PresentMon.exe). Yalnızca panel açıkken çalışır, 30 sn istek gelmezse kapanır.
 const PM_EXE = path.join(ROOT, 'araclar', 'PresentMon.exe');
 const PM_SKIP = new Set(['blender.exe', 'obs64.exe', 'vlc.exe', 'steam.exe', 'EpicGamesLauncher.exe', 'Launcher.exe', 'Battle.net.exe', 'EADesktop.exe', 'ArmouryCrate.exe', 'NVIDIA app.exe', 'Telegram.exe', 'Notion.exe', 'Slack.exe', 'Zoom.exe', 'olk.exe', 'Widgets.exe', 'PhoneExperienceHost.exe', 'Photoshop.exe', 'ChatGPT.exe', 'Copilot.exe', 'dwm.exe', 'claude.exe', 'explorer.exe', 'chrome.exe', 'msedge.exe', 'firefox.exe', 'opera.exe', 'brave.exe', 'Discord.exe', 'Spotify.exe', 'Code.exe', 'ms-teams.exe', 'WhatsApp.exe', 'WhatsApp.Root.exe', 'steamwebhelper.exe', 'TextInputHost.exe', 'SearchHost.exe', 'StartMenuExperienceHost.exe', 'ShellExperienceHost.exe', 'ApplicationFrameHost.exe', 'LockApp.exe', 'SystemSettings.exe', 'Taskmgr.exe', 'NVIDIA Overlay.exe', 'msedgewebview2.exe', 'WindowsTerminal.exe', 'Teams.exe', 'Photos.exe', 'Microsoft.Photos.exe', 'Video.UI.exe', 'PotPlayerMini64.exe', 'mpc-hc64.exe', 'wallpaper32.exe', 'wallpaper64.exe', 'Lively.exe', 'RAHA Kumanda.exe', 'yardimci.exe', 'PresentMon.exe', 'Codex.exe', 'Cursor.exe', 'Figma.exe', 'Acrobat.exe', 'WINWORD.EXE', 'EXCEL.EXE', 'POWERPNT.EXE', 'OUTLOOK.EXE', 'mspaint.exe', 'Notepad.exe', 'CalculatorApp.exe', 'GameBar.exe', 'XboxPcApp.exe'].map(x => x.toLowerCase()));
-const pm = { proc: null, want: 0, apps: new Map(), timer: null, seen: [] };
+const pm = { proc: null, want: 0, apps: new Map(), timer: null, seen: [], izinYok: 0, istendi: false };
 // işlem numarası -> ad (tasklist, FPS ölçümü açıkken 10 sn'de bir)
 const pmAdlar = new Map(); let pmAdAt = 0;
 function pmAdYenile() {
@@ -273,14 +273,19 @@ function pmAdYenile() {
 function pmStart() {
   pm.want = Date.now();
   if (pm.proc || !fs.existsSync(PM_EXE)) return;
+  // izin yoksa her saniye yeniden denenmez (dakikada bir)
+  if (pm.izinYok && Date.now() - pm.izinYok < 60000) return;
   const args = ['--output_stdout', '--no_console_stats', '--session_name', 'RAHA_FPS', '--stop_existing_session', '--v1_metrics', '--no_track_input', '--no_track_gpu'];
-  const p = spawn(PM_EXE, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
-  pm.proc = p; pm.apps.clear(); let buf = '', col = null;
+  const p = spawn(PM_EXE, args, { windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
+  pm.proc = p; pm.apps.clear(); let buf = '', col = null, hata = '';
+  // Yönetici değilse ve "Performance Log Users" grubunda değilse PresentMon kayıt oturumunu açamaz ve kapanır
+  p.stderr.on('data', d => { hata += d; if (/failed to start trace session/i.test(hata)) { if (!pm.izinYok) console.log('[FPS] PresentMon izin bekliyor (Performance Log Users grubu)'); pm.izinYok = Date.now(); } });
   p.stdout.on('data', d => {
     buf += d; const lines = buf.split(/\r?\n/); buf = lines.pop();
     for (const ln of lines) {
       const f = ln.split(',');
       if (!col) { if (f[0] === 'Application') col = { app: 0, pid: f.findIndex(x => x.toLowerCase() === 'processid'), ms: f.findIndex(x => x.toLowerCase() === 'msbetweenpresents') }; continue; }
+      pm.izinYok = 0;
       const ms = parseFloat(f[col.ms]); if (!(ms > 0 && ms < 1000)) continue;
       // yönetici izni olmadan PresentMon bazı uygulamaları <unknown> yazar: adı işlem numarasından bulunur
       const ad = f[0] === '<unknown>' && col.pid >= 0 ? (pmAdlar.get(+f[col.pid]) || '<unknown>') : f[0];
@@ -309,12 +314,25 @@ function pmFps() {
   // oyun: adı bilinen ve listede olmayan bir uygulama (adı bulunamayan kare çizici oyun moduna geçirmez)
   return best && { deger: best.deger, uygulama: best.uygulama, oyun: best.oyun };
 }
+// FPS izni: kullanıcıyı "Performance Log Users" grubuna ekler (SID ile; grup adı Windows diline göre değişir).
+// Bilgisayarda Windows onay penceresi (UAC) açılır; üyelik yeni oturumda geçerli olur.
+function fpsIzinVer() {
+  const kul = (process.env.USERDOMAIN ? process.env.USERDOMAIN + '\\' : '') + os.userInfo().username;
+  const ic = `try { Add-LocalGroupMember -SID S-1-5-32-559 -Member '${kul.replace(/'/g, "''")}' -ErrorAction Stop; exit 0 } catch { if ("$_" -match 'already|zaten' -or $_.FullyQualifiedErrorId -match 'MemberExists') { exit 0 }; exit 3 }`;
+  const kod = Buffer.from(ic, 'utf16le').toString('base64');
+  const dis = `try { $p = Start-Process powershell -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile -EncodedCommand ${kod}' -ErrorAction Stop; exit $p.ExitCode } catch { exit 2 }`;
+  return new Promise(res => execFile('powershell', ['-NoProfile', '-NonInteractive', '-Command', dis], { windowsHide: true, timeout: 180000 }, e => {
+    const c = e ? (typeof e.code === 'number' ? e.code : 1) : 0;
+    if (c === 0) pm.istendi = true;
+    res(c === 0 ? { ok: true, mesaj: 'İzin verildi. Bilgisayarda oturumu kapatıp açınca FPS görünecek.' } : c === 2 ? { ok: false, mesaj: 'Bilgisayardaki onay penceresi kapatıldı.' } : { ok: false, mesaj: 'İzin verilemedi. Bu hesapta yönetici yetkisi gerekiyor.' });
+  }));
+}
 async function pcInfo() {
   if (Date.now() - pcCache.at < 900) return pcCache.v;
   const [gpu, ag] = await Promise.all([gpuInfo(), netRate()]);
   const tot = os.totalmem(), used = tot - os.freemem();
   pmStart();
-  pcCache = { at: Date.now(), v: { cpu: cpuPct(), ram: Math.round(used / tot * 100), ramGB: +(used / 1073741824).toFixed(1), ramToplam: Math.round(tot / 1073741824), gpu, ag, fps: pmFps(), fpsVar: fs.existsSync(PM_EXE), fpsCalisiyor: !!pm.proc, fpsGorulen: pm.seen } };
+  pcCache = { at: Date.now(), v: { cpu: cpuPct(), ram: Math.round(used / tot * 100), ramGB: +(used / 1073741824).toFixed(1), ramToplam: Math.round(tot / 1073741824), gpu, ag, fps: pmFps(), fpsVar: fs.existsSync(PM_EXE), fpsCalisiyor: !!pm.proc, fpsGorulen: pm.seen, fpsIzin: pm.izinYok ? (pm.istendi ? 'oturum' : 'yok') : 'ok' } };
   return pcCache.v;
 }
 
@@ -1009,6 +1027,7 @@ async function handler(req, res) {
       if (req.method !== 'POST') return send(res, 405, { error: 'POST gerekli' });
       const body = JSON.parse((await readBody(req, 64 * 1024)).toString('utf8') || '{}');
       switch (url.pathname) {
+        case '/api/fps-izin': return send(res, 200, await fpsIzinVer());
         case '/api/ekran': { // tabletin ekran ölçüsü: yalnızca sayılar, PC'de saklanır
           const kayit = { w: +body.w || 0, h: +body.h || 0, dpr: +body.dpr || 0, yon: String(body.yon || '').slice(0, 12), sigdi: !!body.sigdi, kutu: +body.kutu || 0, tarayici: String(body.tarayici || '').slice(0, 40), ar: !!body.ar, tam: !!body.tam, iz: Array.isArray(body.iz) ? body.iz.slice(-60).map(x => String(x).slice(0, 160)) : undefined, zaman: new Date().toISOString() };
           try { fs.mkdirSync(path.dirname(KAPAK_DIR), { recursive: true }); fs.writeFileSync(path.join(path.dirname(KAPAK_DIR), kayit.iz ? 'ekran-iz.json' : 'ekran.json'), JSON.stringify(kayit, null, 1)); } catch {}

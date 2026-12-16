@@ -543,7 +543,7 @@ async function pollPc() {
     $('#pNet').textContent = p.ag ? fmtNet(p.ag.indirme) : '--';
     $('#pNetU').textContent = p.ag ? 'B/s · yükleme ' + fmtNet(p.ag.yukleme) : '';
     $('#pFps').textContent = p.fps ? Math.round(p.fps.deger) : '--';
-    $('#pFpsN').textContent = p.fps ? p.fps.uygulama : 'oyun açınca';
+    $('#pFpsN').textContent = p.fps ? p.fps.uygulama : p.fpsIzin === 'yok' ? 'izin gerekli' : p.fpsIzin === 'oturum' ? 'oturumu yenile' : 'oyun açınca';
     $('#cPc').classList.add('ok');
     gmFeed(p); pilFeed(p.pil);
   } catch {} finally { pcBusy = false; }
@@ -1522,6 +1522,13 @@ $('#gmOzetBtn').hidden = !GZ.son;
 $('#gmOzetBtn').addEventListener('click', e => { e.stopPropagation(); buzz(); gzGoster(GZ.son); });
 
 function gmLeave() { if (GM.auto) { GM.auto = false; GM.dismissed = GM.lastApp; } }
+$('#gmFpsIzin').addEventListener('click', async e => {
+  e.stopPropagation(); const b = e.currentTarget; if (b.disabled) return;
+  b.disabled = true; b.textContent = 'Bilgisayarda onay bekleniyor…';
+  try { const d = await api('fps-izin', {}); toast(d.mesaj, !d.ok); if (d.ok) b.hidden = true; }
+  catch (er) { if (er.message !== 'PIN gerekli') toast(er.message, true); }
+  finally { b.disabled = false; b.textContent = 'FPS ölçümü için izin ver'; }
+});
 $('#gmExit').addEventListener('click', e => { e.stopPropagation(); const back = GM.auto ? GM.prev : 'saat'; gmLeave(); GM.dismissed = GM.lastApp; show(back); });
 function gmTile(id, val, sub, hot) { const el = $(id); el.querySelector('b').textContent = val; el.querySelector('em').textContent = sub || ''; el.classList.toggle('hot', !!hot); }
 function gmDraw() {
@@ -1533,7 +1540,11 @@ function gmDraw() {
   const big = f ? String(Math.round(f.deger)) : '--';
   if (big !== GM.big) { GM.big = big; $('#gmFpsBig').textContent = big; }
   const fps = GM.hist.map(h => h.fps).filter(x => x != null);
-  $('#gmFpsStat').textContent = fps.length ? `ortalama ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} · en düşük ${Math.min(...fps)} · son 5 dk` : 'Oyun açınca burada görünür';
+  $('#gmFpsStat').textContent = fps.length ? `ortalama ${Math.round(fps.reduce((a, b) => a + b, 0) / fps.length)} · en düşük ${Math.min(...fps)} · son 5 dk`
+    : p.fpsIzin === 'yok' ? 'FPS ölçümü için bilgisayarda bir kerelik izin gerekli'
+    : p.fpsIzin === 'oturum' ? 'İzin verildi: bilgisayarda oturumu kapatıp açınca görünecek'
+    : 'Oyun açınca burada görünür';
+  $('#gmFpsIzin').hidden = p.fpsIzin !== 'yok';
   const temps = GM.hist.map(h => h.temp).filter(x => x != null), lim = xOpt.heat || 85;
   gmTile('#gtGpuT', g.sicaklik == null ? '--' : Math.round(g.sicaklik) + '°', temps.length ? 'en yüksek ' + Math.round(Math.max(...temps)) + '°' : '', g.sicaklik >= lim);
   gmTile('#gtGpu', g.kullanim == null ? '--' : g.kullanim + '%', g.ad ? g.ad.replace(/NVIDIA GeForce |Laptop GPU/g, '').trim() : '', false);
