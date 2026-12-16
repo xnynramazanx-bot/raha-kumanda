@@ -24,3 +24,5 @@ duyuru-video/
 node_modules/
 *.zip
 !/RAHA-Kumanda.zip
+kurulum-video/
+gece-video/

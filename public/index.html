@@ -26,6 +26,7 @@
   <button data-view="oyun"><span data-ik="oyun"></span><em>Oyun</em></button>
   <button data-view="zaman"><span data-ik="zamanlayici"></span><em>Zaman</em></button>
   <button data-view="pad"><span data-ik="touchpad"></span><em>Touchpad</em></button>
+  <button data-view="jarvis"><span data-ik="mikrofon"></span><em>JARVIS</em></button>
 </nav>
 
 <main id="views">
@@ -283,6 +284,7 @@
     <div class="gm-head">
       <div class="gm-title"><small>OYUN MODU</small><b id="gmApp">Oyun bekleniyor</b></div>
       <span class="gm-pil" id="gmPil" hidden><i></i><b id="gmPilT">--</b></span>
+      <button class="gm-ozet" id="gmOzetBtn" type="button" hidden>Son oyun özeti</button>
       <button class="gm-exit" id="gmExit" type="button" aria-label="Oyun modundan çık"><span data-ik="kapatX"></span></button>
     </div>
     <div class="gm-main">
@@ -319,6 +321,7 @@
       <button class="tm-go" id="tmGo" type="button" aria-label="Başlat / Duraklat"><span data-ik="oynat"></span></button>
       <button id="tmSkip" type="button" aria-label="Sonraki aşama"><span data-ik="sonraki"></span></button>
     </div>
+    <button class="tm-odak" id="tmOdak" type="button"><span data-ik="sessiz"></span><span class="tm-odak-y"><b id="tmOdakB">Odak modu</b><small id="tmOdakS">Discord, WhatsApp susar · bildirimler bekler</small></span></button>
     <div class="kpop" id="popTm" hidden>
       <div class="kpop-box">
         <div class="kpop-head"><b id="tmSetTitle">Süreyi ayarla</b><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
@@ -372,6 +375,16 @@
   </section>
 
 
+  <!-- ================= JARVIS (yakında) ================= -->
+  <section id="v-jarvis" class="view jv">
+    <div class="jv-box">
+      <div class="jv-orb"><i></i><i></i><i></i><span data-ik="mikrofon"></span></div>
+      <small class="jv-k">SESLİ ASİSTAN</small>
+      <b class="jv-t">JARVIS</b>
+      <span class="jv-soon">YAKINDA</span>
+      <p class="jv-n">"Müziği aç", "sesi kıs", "bilgisayarı kapat"… Sen konuş, bilgisayarın yapsın.</p>
+    </div>
+  </section>
 </main>
 
 <div class="modal" id="pinModal" hidden>
@@ -499,6 +512,24 @@
   <div class="heat-box"><span class="heat-ic">!</span><b id="heatT">GPU 88°C</b><span>Ekran kartı çok ısındı</span><small>Dokun: 5 dakika sustur</small></div>
 </div>
 
+<!-- Oyun özeti: oyun kapanınca çıkar -->
+<div class="kpop" id="popOzet" hidden>
+  <div class="kpop-box gz">
+    <div class="kpop-head"><b>Oyun özeti</b><button class="mini kpop-x" data-popclose aria-label="Kapat"><span data-ik="kapatX"></span></button></div>
+    <div class="kpop-body">
+      <div class="gz-ust"><span data-ik="oyun"></span><div><b id="gzApp">Oyun</b><small id="gzTarih"></small></div></div>
+      <div class="gz-sure"><b id="gzSure">--</b><small>oynadın</small></div>
+      <div class="gz-grid">
+        <div class="gz-t"><small>ORTALAMA FPS</small><b id="gzFps">--</b></div>
+        <div class="gz-t"><small>EN DÜŞÜK FPS</small><b id="gzLow">--</b><em>%1 düşük</em></div>
+        <div class="gz-t"><small>EN YÜKSEK GPU ISISI</small><b id="gzTemp">--</b></div>
+        <div class="gz-t"><small>ORT. GPU</small><b id="gzGpu">--</b></div>
+        <div class="gz-t"><small>ORT. CPU</small><b id="gzCpu">--</b></div>
+        <div class="gz-t"><small>DEĞERLENDİRME</small><b id="gzNot">--</b></div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="tdone" id="tdone" hidden><div class="tdone-box"><b id="tdoneTxt"></b><small id="tdoneSub">Dokunarak kapat</small></div></div>
 
 <div class="vplay" id="vplay" hidden>

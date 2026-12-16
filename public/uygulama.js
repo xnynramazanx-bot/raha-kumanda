@@ -1470,6 +1470,7 @@ function gmFeed(p) {
   GM.hist.push({ t: now, fps: p.fps ? p.fps.deger : null, temp: g.sicaklik ?? null, cpu: p.cpu ?? null, gpu: g.kullanim ?? null });
   while (GM.hist.length && now - GM.hist[0].t > 300000) GM.hist.shift();
   heatCheck(g.sicaklik);
+  gzFeed(p);
   const app = p.fps && p.fps.uygulama;
   if (app) { GM.missN = 0; GM.lastApp = app; GM.seenN = app === GM.dismissed ? 0 : GM.seenN + 1; }
   else {
@@ -1481,6 +1482,45 @@ function gmFeed(p) {
   }
   if (current === 'oyun') gmDraw();
 }
+// ================= OYUN ÖZETİ: oyun kapanınca süre, FPS ve ısı özeti =================
+const GZ = { s: null, son: store.get('oyunOzet', null) };
+function gzFeed(p) {
+  const f = p.fps, g = p.gpu || {}, now = Date.now();
+  if (f && f.oyun && f.uygulama) {
+    if (GZ.s && GZ.s.app !== f.uygulama) gzBitir();
+    if (!GZ.s) GZ.s = { app: f.uygulama, bas: now, son: now, fps: [], tmax: null, cs: 0, cn: 0, gs: 0, gn: 0 };
+    const s = GZ.s; s.son = now;
+    if (f.deger > 0 && s.fps.length < 20000) s.fps.push(f.deger);
+    if (g.sicaklik != null) s.tmax = Math.max(s.tmax == null ? 0 : s.tmax, g.sicaklik);
+    if (p.cpu != null) { s.cs += p.cpu; s.cn++; }
+    if (g.kullanim != null) { s.gs += g.kullanim; s.gn++; }
+  } else if (GZ.s && now - GZ.s.son > 15000) gzBitir();
+}
+function gzBitir() {
+  const s = GZ.s; GZ.s = null;
+  if (!s || s.son - s.bas < 60000 || s.fps.length < 10) return; // 1 dakikadan kısa oturumlar özetlenmez
+  const sirali = s.fps.slice().sort((a, b) => a - b), ort = s.fps.reduce((a, b) => a + b, 0) / s.fps.length;
+  const o = { app: s.app, bas: s.bas, sure: s.son - s.bas, fps: Math.round(ort), low: Math.round(sirali[Math.floor(sirali.length * 0.01)]),
+    tmax: s.tmax == null ? null : Math.round(s.tmax), cpu: s.cn ? Math.round(s.cs / s.cn) : null, gpu: s.gn ? Math.round(s.gs / s.gn) : null };
+  GZ.son = o; store.set('oyunOzet', o); $('#gmOzetBtn').hidden = false;
+  gzGoster(o);
+}
+function sureYaz(ms) { const dk = Math.round(ms / 60000), sa = Math.floor(dk / 60); return sa ? sa + ' sa ' + (dk % 60) + ' dk' : dk + ' dk'; }
+function gzGoster(o) {
+  if (!o) return;
+  const lim = xOpt.heat || 85, d = new Date(o.bas);
+  $('#gzApp').textContent = o.app;
+  $('#gzTarih').textContent = d.toLocaleDateString('tr-TR', { day: 'numeric', month: 'long' }) + ' · ' + d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+  $('#gzSure').textContent = sureYaz(o.sure);
+  $('#gzFps').textContent = o.fps; $('#gzLow').textContent = o.low;
+  $('#gzTemp').textContent = o.tmax == null ? '--' : o.tmax + '°'; $('#gzTemp').parentElement.classList.toggle('hot', o.tmax >= lim);
+  $('#gzGpu').textContent = o.gpu == null ? '--' : o.gpu + '%'; $('#gzCpu').textContent = o.cpu == null ? '--' : o.cpu + '%';
+  $('#gzNot').textContent = o.tmax >= lim ? 'Sıcak!' : o.fps >= 120 ? 'Akıcı' : o.fps >= 60 ? 'İyi' : o.fps >= 30 ? 'Oynanır' : 'Zorlandı';
+  kpopOpen('popOzet'); wake(true);
+}
+$('#gmOzetBtn').hidden = !GZ.son;
+$('#gmOzetBtn').addEventListener('click', e => { e.stopPropagation(); buzz(); gzGoster(GZ.son); });
+
 function gmLeave() { if (GM.auto) { GM.auto = false; GM.dismissed = GM.lastApp; } }
 $('#gmExit').addEventListener('click', e => { e.stopPropagation(); const back = GM.auto ? GM.prev : 'saat'; gmLeave(); GM.dismissed = GM.lastApp; show(back); });
 function gmTile(id, val, sub, hot) { const el = $(id); el.querySelector('b').textContent = val; el.querySelector('em').textContent = sub || ''; el.classList.toggle('hot', !!hot); }
@@ -1613,7 +1653,7 @@ function tmDraw(force) {
   $('#tmBar').style.width = (TM.total ? Math.min(100, (1 - left / TM.total) * 100) : 0).toFixed(2) + '%';
   $('#tmGo').innerHTML = TM.run ? '<svg class="ik" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1.2"/><rect x="14" y="5" width="4" height="14" rx="1.2"/></svg>' : ikon('oynat');
   $('#tmSkip').hidden = TM.mode !== 'pomodoro';
-  if (force) tmPresets();
+  if (force) { tmPresets(); odakSenk(); odakYaz(); }
 }
 $('#tmGo').addEventListener('click', () => { buzz(); try { audioCtx(); } catch {} TM.run ? tmPause() : tmStart(); });
 $('#tmReset').addEventListener('click', () => { buzz(); tmReset(); });
@@ -1624,6 +1664,41 @@ $('#tmPresets').addEventListener('click', e => {
   if (b.dataset.pomo) { TM.pomo = b.dataset.pomo.split(',').map(Number); if (!TM.run) tmSetPhase(TM.phase); }
   else { TM.set = Number(b.dataset.min); TM.setS = 0; TM.run = false; tmSetPhase('sayac'); }
   tmSave(); tmDraw(true);
+});
+// ================= ODAK MODU: Pomodoro odak süresinde dikkat dağıtan uygulamalar susar, bildirimler bekler =================
+const ODAK_APP = /discord|whatsapp|telegram|slack|teams|signal|messenger|instagram/i;
+const ODAK = Object.assign({ on: false, susuk: false, susan: [] }, store.get('odak', {}));
+let odakT = null;
+async function odakSustur() { // susması gerekenleri susturur; sonradan ses çıkarmaya başlayanlar da yakalanır
+  let apps; try { apps = (await api('apps')).apps || []; } catch { return; }
+  for (const a of apps) if (ODAK_APP.test(a.Name) && !a.Mute && !ODAK.susan.includes(a.Id)) { try { await api('app-volume', { id: a.Id, mute: true }); ODAK.susan.push(a.Id); } catch {} }
+  store.set('odak', ODAK); odakYaz();
+}
+async function odakAc() { for (const id of ODAK.susan) await api('app-volume', { id, mute: false }).catch(() => {}); ODAK.susan = []; store.set('odak', ODAK); odakYaz(); }
+function odakSenk() {
+  if (ODAK.on && TM.mode !== 'pomodoro') { ODAK.on = false; store.set('odak', ODAK); }
+  const ister = ODAK.on && TM.mode === 'pomodoro' && TM.phase === 'odak';
+  if (ister === ODAK.susuk) return;
+  ODAK.susuk = ister; store.set('odak', ODAK); clearInterval(odakT);
+  if (ister) { if (pin) odakSustur(); odakT = setInterval(() => { if (pin && ODAK.susuk) odakSustur(); }, 30000); }
+  else { if (pin) odakAc(); if (NTF.q.length) { toast('Odak sırasında ' + NTF.q.length + ' bildirim geldi'); setTimeout(ntfNext, 1500); } }
+}
+function odakYaz() {
+  const b = $('#tmOdak'); b.classList.toggle('on', ODAK.on);
+  $('#tmOdakB').textContent = ODAK.on ? (ODAK.susuk ? 'Odak modu açık' : 'Odak modu · mola') : 'Odak modu';
+  $('#tmOdakS').textContent = !ODAK.on ? 'Discord, WhatsApp susar · bildirimler bekler'
+    : ODAK.susuk ? (ODAK.susan.length ? ODAK.susan.length + ' uygulama sessizde' : 'Dikkat dağıtanlar susturuldu') + (NTF.q.length ? ' · ' + NTF.q.length + ' bildirim bekliyor' : '') + ' · kapatmak için dokun'
+    : 'Molada sesler açık · kapatmak için dokun';
+}
+$('#tmOdak').addEventListener('click', () => {
+  buzz(); try { audioCtx(); } catch {}
+  ODAK.on = !ODAK.on; store.set('odak', ODAK);
+  if (ODAK.on) {
+    if (TM.mode !== 'pomodoro') TM.mode = 'pomodoro';
+    TM.round = 1; tmSetPhase('odak'); tmStart();
+    toast('Odak modu açık · dikkat dağıtanlar susturuldu');
+  } else toast('Odak modu kapandı');
+  tmDraw(true);
 });
 // ---- Süreyi elle ayarla: saat / dakika / saniye (Pomodoro'da odak / kısa / uzun mola) ----
 let tmTaslak = [];
@@ -1697,6 +1772,7 @@ async function pollNtf() {
 setInterval(pollNtf, 4000);
 function ntfNext() {
   if (NTF.showing || !NTF.q.length) return;
+  if (ODAK.susuk) { odakYaz(); return; } // odak süresinde bildirimler bekler, molada gösterilir
   const n = NTF.q.shift(), el = $('#ntf'), app = /discord/i.test(n.app) ? 'discord' : 'whatsapp';
   NTF.showing = true; el.dataset.app = app;
   $('#ntfIc').innerHTML = app === 'discord' ? DISCORD_SVG : ikon('whatsapp');
