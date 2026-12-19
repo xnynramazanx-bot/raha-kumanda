@@ -636,6 +636,29 @@ async function uygulamaAc(key) {
 
 // Şu an çalan parça. Kapak resmi yalnızca parça değişince okunur.
 let mediaArt = { key: '', buf: null, type: '' };
+// Only requested while the user has enabled the lyrics view.
+async function onyxLyrics(url) {
+  const get = k => (url.searchParams.get(k)||'').trim().slice(0,180);
+  let title=get('title').replace(/\s*[\[(](?:official|lyrics?|audio|video|4k|hd|klip|sözleri)[^\])]*[\])]/gi,'').trim();
+  let artist=get('artist').replace(/\s*-\s*Topic$/i,'').trim();
+  const split=title.split(/\s+[-–—]\s+/);
+  if(split.length===2 && (!artist||split[0].toLowerCase()===artist.toLowerCase()))[artist,title]=split;
+  if(!title||!artist)return {};
+  const duration=Number(get('len'))||0;
+  const q=new URLSearchParams({track_name:title,artist_name:artist});
+  const res=await fetch('https://lrclib.net/api/search?'+q,{
+    headers:{'User-Agent':'RAHA Onyx/1.1 (https://github.com/xnynramazanx-bot/raha-kumanda)'},
+    redirect:'error',signal:AbortSignal.timeout(8000)
+  });
+  if(!res.ok)throw Error('Lyrics unavailable');
+  const norm=s=>String(s).toLowerCase().normalize('NFKD').replace(/[^\p{L}\p{N}]/gu,'');
+  const gap=x=>duration&&x.duration?Math.abs(duration-x.duration):0;
+  const matches=(await res.json()).filter(x=>norm(x.trackName)===norm(title)&&norm(x.artistName).includes(norm(artist))&&gap(x)<12);
+  const score=x=>gap(x)+(x.syncedLyrics?0:3);
+  const hit=matches.sort((a,b)=>score(a)-score(b))[0];
+  if(!hit)return {};
+  return {synced:(gap(hit)<=4&&hit.syncedLyrics||'').slice(0,80000),plain:(hit.plainLyrics||'').slice(0,80000),instrumental:!!hit.instrumental};
+}
 async function mediaInfo() {
   const j = JSON.parse(await fast.run(['mediaInfo', false], 8000).catch(() => '{}') || '{}');
   if (!j.status) return { status: 'none' };
@@ -917,6 +940,10 @@ async function handler(req, res) {
       if (auth.blocked) return send(res, 429, { error: `Çok fazla yanlış PIN. ${auth.blocked} dakika bekle.` });
       if (!auth.ok) return send(res, 401, { error: auth.left ? `PIN hatalı (${auth.left} hakkın kaldı)` : 'PIN hatalı' });
       if (url.pathname === '/api/state' && req.method === 'GET') return send(res, 200, { ...(await getState()), custom: config.ozelKisayollar.map(c => ({ ad: c.ad, ikon: c.ikon || 'yildiz' })) });
+      if (url.pathname === '/api/lyrics' && req.method === 'GET') {
+        try { return send(res,200,await onyxLyrics(url)); }
+        catch { return send(res,503,{error:'Şarkı sözlerine ulaşılamadı.'}); }
+      }
       if (url.pathname === '/api/media' && req.method === 'GET') return send(res, 200, await mediaInfo());
       if (url.pathname === '/api/media/art' && req.method === 'GET') {
         if (!mediaArt.buf) { res.writeHead(404); return res.end(); }
@@ -1013,7 +1040,7 @@ async function handler(req, res) {
         await slow.run(['clipImage', file], 10000);
         return send(res, 200, { ok: true, dosya: path.basename(file) });
       }
-      if (url.pathname === '/api/oyunlar' && req.method === 'GET') return send(res, 200, { list: (await oyunlar(url.searchParams.get('yenile') === '1')).map(o => ({ id: o.id, ad: o.ad, kaynak: o.kaynak })) });
+      if (url.pathname === '/api/oyunlar' && req.method === 'GET') return send(res, 200, { list: (await oyunlar(url.searchParams.get('yenile') === '1')).map(o => ({ id: o.id, ad: o.ad, kaynak: o.kaynak, process: o.exe ? path.basename(o.exe) : "" })) });
       if (url.pathname === '/api/uygulamalar' && req.method === 'GET') return send(res, 200, { list: (await populerUygulamalar()).map(a => ({ key: a.key, ad: a.ad })) });
       if (url.pathname === '/api/oyun/kapak' && req.method === 'GET') {
         const f = await oyunKapak(String(url.searchParams.get('id') || ''));
