@@ -1,0 +1,65 @@
+name: Onyx Windows Android
+on:
+  push:
+    branches: [onyx-build-20261219]
+    paths: ['public/onyx.js', '.github/workflows/onyx.yml', 'onyx-build.ps1']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Onyx build
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path public/onyx.js) { node --check public/onyx.js; if ($LASTEXITCODE) { throw 'JS' } }
+          node --check server.js
+          if ($LASTEXITCODE) { throw 'Server' }
+          if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --version=6.4.3 -y --no-progress }
+          $sdk = $env:ANDROID_HOME
+          & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "build-tools;34.0.0" "platforms;android-34"
+          if ($LASTEXITCODE) { throw 'Android SDK' }
+          New-Item -ItemType Directory -Path "$HOME\AndroidBuild" -Force
+          New-Item -ItemType Junction -Path "$HOME\AndroidBuild\jdk" -Target $env:JAVA_HOME
+          New-Item -ItemType Junction -Path "$HOME\AndroidBuild\sdk" -Target $sdk
+          function EditSource($path) {
+            $p = (Resolve-Path -LiteralPath $path).Path
+            $s = [IO.File]::ReadAllText($p)
+            $s = $s.Replace('com.noyan.rahakumanda','com.noyan.rahaonyx').Replace('RAHA Kumanda','RAHA Onyx').Replace('RAHA_Kumanda_Tepsi','RAHA_Onyx_Tepsi').Replace('AppId=RAHAKumanda','AppId=RAHAOnyx')
+            [IO.File]::WriteAllText($p,$s,(New-Object Text.UTF8Encoding($false)))
+          }
+          Get-ChildItem android/src,android/res -Recurse -File -Include *.java,*.xml | ForEach-Object { EditSource $_.FullName }
+          EditSource android/AndroidManifest.xml
+          EditSource exe/tepsi.cs
+          EditSource kurulum/raha.iss
+          EditSource server.js
+          $k = (Resolve-Path kurulum/derle.ps1).Path
+          [IO.File]::WriteAllText($k,[IO.File]::ReadAllText($k).Replace('RAHA Kumanda','RAHA Onyx'),(New-Object Text.UTF8Encoding($true)))
+          & .\exe\yardimci-derle.bat
+          if ($LASTEXITCODE) { throw 'Helper' }
+          & .\android\derle.ps1
+          & "$sdk\build-tools\34.0.0\apksigner.bat" verify --verbose RAHA-Kumanda.apk
+          if ($LASTEXITCODE) { throw 'APK' }
+          & .\kurulum\derle.ps1
+          New-Item -ItemType Directory dist
+          Copy-Item 'RAHA Onyx Kurulum.exe' dist/RAHA-Onyx-Setup.exe
+          Copy-Item RAHA-Kumanda.apk dist/RAHA-Onyx.apk
+          Get-FileHash dist/* -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('public/onyx.js') != ''
+        with:
+          name: RAHA-Onyx-Windows-Android
+          path: dist/*
+          if-no-files-found: error
