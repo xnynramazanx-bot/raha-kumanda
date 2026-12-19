@@ -30,13 +30,15 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
  await p.click('.browse');await p.fill('.catalog input','discord');
  assert.equal(await p.locator('.results .short').count(),1);
  await p.getByText('Düzenle',{exact:true}).click();
+ await p.getByLabel('Discord · Öne taşı',{exact:true}).click();
+ assert.equal(await p.locator('.editKey span').first().innerText(),'Discord');
  await p.getByLabel('Discord · Favoriye ekle',{exact:true}).click();
  await p.getByLabel('YouTube · Gizle',{exact:true}).click();
  await p.getByText('Kapat',{exact:true}).click();
  assert.equal(await p.locator('#rail .short').first().innerText(),'Discord');
  assert.equal(await p.locator('#rail [data-key="youtube"]').count(),0);
  await p.click('.launch');await p.click('.cover');await p.waitForFunction(()=>document.querySelector('#fps')?.textContent==='135');
- await p.getByText('Kısayollar',{exact:true}).click();
+ await p.locator('.dock').getByText('Kısayollar',{exact:true}).click();
  await p.locator('.results .short').first().click();await p.waitForFunction(()=>!document.querySelector('dialog').open);
  await p.click('.dock .play');await p.locator('.dock button').nth(1).click();await p.getByText('Rock',{exact:true}).click();
  await p.waitForFunction(()=>!document.querySelector('dialog').open);
