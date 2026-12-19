@@ -15,7 +15,7 @@ function notice(s){$('toast').textContent=s;$('toast').hidden=false;clearTimeout
 function fail(e){if(sheet.open)el('p',sheet,'',e.message);else notice(e.message)}
 function theme(v){pref.cream=v;save('onyx',pref);document.documentElement.classList.toggle('cream',v);document.querySelector('meta[name=theme-color]').content=v?'#ece7de':'#060708';$('theme').textContent=v?'☾':'☀';if($('tone'))$('tone').textContent=v?'Krem':'Siyah'}
 $('theme').onclick=()=>theme(!pref.cream);theme(pref.cream);
-function reset(){pin='';save('pin','');seq++;page='';sheet.close();$('app').hidden=true;$('login').hidden=false;$('code').value='';view.replaceChildren();state={};pc={};media={};active=null;following=false;apps=[];games=[];seen=miss=0;cancelAnimationFrame(sceneFrame);if(art)URL.revokeObjectURL(art);art=artId='';clearImages()}
+function reset(){railObserver?.disconnect();pin='';save('pin','');seq++;page='';sheet.close();$('app').hidden=true;$('login').hidden=false;$('code').value='';view.replaceChildren();state={};pc={};media={};active=null;following=false;apps=[];games=[];seen=miss=0;cancelAnimationFrame(sceneFrame);if(art)URL.revokeObjectURL(art);art=artId='';clearImages()}
 async function api(path,data,raw=false){
 if(!pin)throw Error('PIN gerekli');
 const id=pin,file=data instanceof File;
@@ -39,20 +39,148 @@ function keys(edit=false){
 let a=apps.map(x=>({id:'a:'+x.key,name:x.ad,key:x.key,run:()=>tool('uygulama_ac',{key:x.key})}));
 for(const [id,name] of Object.entries(systemKeys))a.push({id,name,key:id,run:()=>tool('pc_shortcut',{name:id})});
 (state.custom||[]).forEach((x,index)=>a.push({id:'c:'+x.ad,name:x.ad,key:'ozel',run:()=>tool('custom',{index})}));
-return a.filter(x=>edit||!pref.hidden.includes(x.id)).sort((x,y)=>Number(pref.fav.includes(y.id))-Number(pref.fav.includes(x.id)))
+const priorities=['a:chrome','a:spotify','a:discord','a:steam','explorer','youtube'],order=pref.order||[];
+function rank(x){const i=order.indexOf(x.id),j=priorities.indexOf(x.id);return i>=0?i:order.length+(j<0?priorities.length:j)}
+return a.filter(x=>edit||!pref.hidden.includes(x.id)).sort((x,y)=>Number(pref.fav.includes(y.id))-Number(pref.fav.includes(x.id))||rank(x)-rank(y))
 }
-function customize(){let p=popup('Kısayollar');p.style.display='block';button(p,'＋ Kısayol ekle',()=>{let box=popup('Kısayol ekle');let n=el('input',box),t=el('input',box);n.placeholder='Ad';t.placeholder='Program yolu veya adres';button(box,'Kaydet',async()=>{if(!n.value.trim()||!t.value.trim())return;state.custom=(await api('kisayol',{islem:'ekle',ad:n.value.trim(),ac:t.value.trim(),ikon:'yildiz'})).custom;customize();shelf()})});
-keys(true).forEach(a=>{const r=el('div',p,'row setting');el('span',r,'',a.name);let line=el('div',r,'line');for(const k of ['fav','hidden']){const has=pref[k].includes(a.id);button(line,k==='fav'?(has?'★':'☆'):(has?'Göster':'Gizle'),()=>{pref[k]=has?pref[k].filter(id=>id!==a.id):pref[k].concat(a.id);save('onyx',pref);customize();shelf()})}})}
-function shelf(){let rail=$('rail'),dots=$('dots');if(!rail)return;rail.replaceChildren();dots.replaceChildren();const list=keys(),n=Math.max(2,Math.min(7,Math.floor(rail.clientWidth/94)));rail.style.setProperty('--n',n);
-for(let i=0;i<list.length;i+=n){let g=el('div',rail,'group');list.slice(i,i+n).forEach(a=>{let b=button(g,'',a.run,'short');b.innerHTML=marka(a.key,'R');el('span',b,'',a.name)});button(dots,'',()=>rail.scrollTo({left:rail.clientWidth*i/n,behavior:'smooth'}),i?'':'on').setAttribute('aria-label','Sayfa '+(i/n+1))}
-rail.onscroll=()=>Array.from(dots.children).forEach((b,j)=>b.classList.toggle('on',Math.round(rail.scrollLeft/Math.max(1,rail.clientWidth))===j));rail.onscroll();
-rail.onwheel=e=>{if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();rail.scrollBy({left:Math.sign(e.deltaY)*rail.clientWidth,behavior:'smooth'})}}
+// Onyx shortcuts. Each glyph shares a 24-unit grid and inherits the theme.
+const glyphs={
+ chrome:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M12 8h9M8.5 14 3.4 5.5M15.5 14 11 22',
+ edge:'M2 12C3 1 17-2 21 8c3 8-8 9-10 5 5 2 6-5 0-5-6 0-9 7-5 11M5 11c-4 9 9 15 16 6-7 3-15-2-11-7',
+ firefox:'M8 4Q6 6 7 9l4 1-3 3c2 5 9 3 8-2 0-3-4-4-1-9 11 8 7 20-3 20C4 22 0 15 4 7l1 2Z',
+ opera:'M21 12a9 10 0 1 1-18 0 9 10 0 1 1 18 0M17 12a5 8 0 1 1-10 0 5 8 0 1 1 10 0',
+ brave:'M4 5l4-2 4 1 4-1 4 2 1 5-3 8-6 4-6-4-3-8ZM7 9l3 1-1 4 3 3 3-3-1-4 3-1M10 14h4',
+ whatsapp:'M4 17A9.5 9.5 0 1 1 8 21l-6 1ZM8 7c-3 2 3 10 8 10l1-3-3-1-1 1-3-3 1-1-1-3Z',
+ discord:'M8 5 5 6Q2 10 2 17l5 2 2-3m7-11 3 1q3 4 3 11l-5 2-2-3M6 8q6-3 12 0M6 15q6 3 12 0M9 12v1m6-1v1',
+ telegram:'M2 11 22 3l-4 18-7-5-4 3v-6ZM7 13l10-6-7 8 1 1',
+ instagram:'M8 2h8q6 0 6 6v8q0 6-6 6H8q-6 0-6-6V8q0-6 6-6ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 6v.5',
+ tiktok:'M11 3h4q1 5 6 5v3q-4 0-6-2v7a6 6 0 1 1-7-6v3a3 3 0 1 0 3 3Z',
+ spotify:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 9q7-2.8 14 .4M6 12.5q6-2.4 12 .4M7 16q5-2 10 .3',
+ netflix:'M6 21V3h3l6 12V3h3v18h-3L9 9v12Z',
+ vlc:'M10 3h4l5 15H5ZM9 7h6M7 12h10M3 18h18v3H3Z',
+ steam:'M2 10a10 10 0 1 1 1 6M19 8a3.5 3.5 0 1 1-7 0 3.5 3.5 0 1 1 7 0M11 16a3 3 0 1 1-6 0 3 3 0 1 1 6 0M2 13l6 3M9 13l3-5m-1 9 6-6',
+ epic:'M5 3h14v15l-7 4-7-4ZM15 7H9v8h6M9 11h5',
+ ea:'M3 17h12l-2-3H9l2-3H6m2-4h7M12 14l4-6 6 9',
+ rockstar:'M4 19 7 5h6c6 0 4 7-1 7H6m4 0 3 5m5-4 1 3 3 1-3 1-1 3-1-3-3-1 3-1Z',
+ ubisoft:'M7 5C20-4 28 16 16 21 5 25-3 9 10 6c10-2 11 12 3 12-8 0-6-10 0-8 4 1 1 6-1 4',
+ xbox:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M5 18Q8 9 17 4M19 18Q16 9 7 4',
+ battlenet:'M5 6c12-7 20 8 12 13C10 24 3 13 9 9c6-4 12 5 6 7-5 2-7-7-3-13M3 16l17-8M8 13l11 8',
+ riot:'M2 9l16-6 4 2-2 15-9-1-2-3h8M5 15 2 9m7 5-2-6m6 5-2-6m6 5-1-6',
+ vscode:'M3 8l2-2 12 10V3l4 2v14l-4 2L3 8ZM3 16l2 2L17 8V3Z',
+ obs:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M7 6a5 5 0 1 0 9 4M9 19a5 5 0 1 0-1-10M19 11a5 5 0 1 0-8 5',
+ word:'M3 5h18v14H3ZM6 9l3 7 3-7 3 7 3-7',
+ excel:'M3 4h18v16H3ZM8 8l8 8m0-8-8 8',
+ powerpoint:'M3 4h18v16H3ZM10 16V8h3a2.5 2.5 0 0 1 0 5h-3',
+ teams:'M2 8h12v12H2ZM5 11h6m-3 0v6m2-12a3 3 0 1 1 6 0m2 3h4v7q0 4-5 4',
+ zoom:'M3 6h9q3 0 3 3v9H6q-3 0-3-3ZM15 10l6-4v12l-6-4',
+ capcut:'M3 6h15q3 0 3 3v6q0 3-3 3H3V6l18 14M3 18 21 4',
+ photoshop:'M2 4h20v16H2ZM6 16V8h3a2.5 2.5 0 0 1 0 5H6m12-3c-5-2-6 2-2 3s2 4-2 3',
+ chatgpt:'M8 10V6a5 5 0 0 1 9-2M8 14l-4-2a5 5 0 0 1 4-8M12 17l-4 2a5 5 0 0 1-5-8M16 14v4a5 5 0 0 1-9 2M16 10l4 2a5 5 0 0 1-4 8M12 7l4-2a5 5 0 0 1 5 8M8 10l4-3 4 3v4l-4 3-4-3Z',
+ youtube:'M6 5h12q4 0 4 4v6q0 4-4 4H6q-4 0-4-4V9q0-4 4-4ZM10 9l5 3-5 3Z',
+ yt_music:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M18.5 12a6.5 6.5 0 1 1-13 0 6.5 6.5 0 1 1 13 0M10 9l5 3-5 3Z',
+ explorer:'M2 6q0-2 2-2h5l3 3h8q2 0 2 2v9q0 2-2 2H4q-2 0-2-2Z',
+ downloads:'M12 3v12m-5-5 5 5 5-5M3 15v3q0 3 3 3h12q3 0 3-3v-3',
+ this_pc:'M4 4h16q2 0 2 2v9q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM8 21h8m-4-4v4',
+ screenshot:'M3 8h4l2-3h6l2 3h4v12H3ZM16 14a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ snip:'M8 6a3 3 0 1 1-6 0 3 3 0 1 1 6 0M8 18a3 3 0 1 1-6 0 3 3 0 1 1 6 0M7 8l14 12M7 16 21 4',
+ task_manager:'M3 4h18v16H3ZM6 15v-4m4 4V8m4 7v-3m4 3V9',
+ show_desktop:'M2 5h20v14H2ZM17 5v14M5 9h5',
+ task_view:'M3 4h13v12H3ZM8 16v4h13V8h-5',
+ calculator:'M5 2h14v20H5ZM8 7h8M9 12h.5m5 0h.5M9 17h.5m5 0h.5',
+ settings:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h4m4 0h10M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0M11 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+ ozel:'M14 4h6v6M20 4l-9 9M10 5H6q-3 0-3 3v10q0 3 3 3h10q3 0 3-3v-4',
+ launch:'M8 6h8q4 0 5 6l1 5q-1 5-5 1l-2-2H9l-2 2q-4 4-5-1l1-5q1-6 5-6ZM6 11h4M8 9v4M16 11h.1M18 9h.1',
+ all:'M3 3h7v7H3ZM14 3h7v7h-7ZM3 14h7v7H3ZM14 14h7v7h-7Z'
+};
+function drawKey(b,key){
+ const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),path=document.createElementNS(svg.namespaceURI,'path');
+ svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','glyph');
+ path.setAttribute('d',Object.prototype.hasOwnProperty.call(glyphs,key)?glyphs[key]:glyphs.ozel);svg.append(path);b.append(svg);return b
 }
-function home(){clock(el('div',view,'hero'));let r=el('div',view,'shelf'),rail=el('div',r,'rail');rail.id='rail';let start=0,drag=false;
-rail.onpointerdown=e=>{start=e.clientX;drag=false};rail.onpointermove=e=>{if(e.buttons&&Math.abs(e.clientX-start)>9)drag=true};rail.addEventListener('click',e=>{if(drag&&e.detail)e.stopImmediatePropagation();drag=false},true);
-const b=icon(button(r,'',()=>go('library'),'short launch'),'oyun');el('span',b,'','Oyun aç');el('div',view,'dots').id='dots';shelf();
-r=el('div',view,'line');slider(r,'ses',state.vol,volume).id='mainVol';if(state.bright>=0)slider(r,'gunes',state.bright,level=>tool('set_brightness',{level},true));icon(button(r,'',()=>tool('mic_mute'),'plain'),'mikrofon').setAttribute('aria-label','Mikrofon');
-r=el('div',view,'dock');button(r,'Ses mikseri',mix);button(r,'Müzik tarzı',genre);button(r,'Düzenle',customize);button(r,'PC durumu',()=>go('game'))}
+let firstKey='',railObserver;
+function customize(){catalog(true)}
+function catalog(edit=false){
+ const p=popup('Kısayollar');p.className='catalog';
+ const search=el('input',p);search.type='search';search.placeholder='Uygulama veya komut ara';search.setAttribute('aria-label','Kısayol ara');
+ const filters=el('div',p,'filters'),box=el('div',p,'results');let filter='Tümü';
+ const actions=el('div',p,'row');
+ const mode=button(actions,edit?'Bitti':'Düzenle',()=>{edit=!edit;filter='Tümü';search.value='';mode.textContent=edit?'Bitti':'Düzenle';render()});
+ button(actions,'＋ Ekle',()=>{
+ const form=popup('Kısayol ekle');form.className='catalog';const n=el('input',form),t=el('input',form);
+ n.placeholder='Ad';t.placeholder='Program yolu veya adres';n.maxLength=60;
+ const r=el('div',form,'row');button(r,'Geri',()=>catalog(edit));const add=button(r,'Kaydet',async()=>{
+ if(!n.value.trim()||!t.value.trim()){(!n.value.trim()?n:t).focus();return}
+ add.disabled=true;
+ try{state.custom=(await api('kisayol',{islem:'ekle',ad:n.value.trim(),ac:t.value.trim(),ikon:'yildiz'})).custom;catalog(true);shelf()}finally{add.disabled=false}
+ },'primary')
+ });
+ const segments=['Tümü','Favoriler','Uygulamalar','Sistem','Özel'];
+ segments.forEach(f=>button(filters,f,()=>{filter=f;render()}));
+ function render(){
+ const query=search.value.trim().toLocaleLowerCase('tr');
+ const list=keys(edit).filter(a=>a.name.toLocaleLowerCase('tr').includes(query)&&
+ (filter==='Tümü'||filter==='Favoriler'&&pref.fav.includes(a.id)||filter==='Sistem'&&!a.id.includes(':')||filter==='Özel'&&a.id.startsWith('c:')||filter==='Uygulamalar'&&a.id.startsWith('a:')));
+ const old=box.scrollTop;box.replaceChildren();box.classList.toggle('manage',edit);
+ Array.from(filters.children).forEach(b=>{b.classList.toggle('active',b.textContent===filter);b.setAttribute('aria-pressed',String(b.textContent===filter))});
+ if(!list.length)el('p',box,'',filter==='Favoriler'?'Düzenle ile yıldızlı kısayollar ekle.':'Eşleşen kısayol yok.');
+ for(const a of list){
+ if(!edit){const b=drawKey(button(box,'',()=>{sheet.close();return a.run()},'short'),a.key);el('span',b,'',a.name);b.title=a.name;continue}
+ const r=el('div',box,'editKey');drawKey(r,a.key);el('span',r,'',a.name);
+ function persist(){firstKey='';save('onyx',pref);shelf();render()}
+ const fav=pref.fav.includes(a.id),hidden=pref.hidden.includes(a.id);
+ function control(label,text,fn){const b=button(r,text,fn);b.title=label;b.setAttribute('aria-label',a.name+' · '+label);return b}
+ control(fav?'Favoriden çıkar':'Favoriye ekle',fav?'★':'☆',()=>{
+ pref.fav=fav?pref.fav.filter(id=>id!==a.id):[a.id,...pref.fav];if(!fav)pref.hidden=pref.hidden.filter(id=>id!==a.id);persist()});
+ const group=keys(true).filter(x=>pref.fav.includes(x.id)===fav).map(x=>x.id);
+ for(const d of [-1,1]){const i=group.indexOf(a.id),j=i+d;
+ control(d<0?'Öne taşı':'Arkaya taşı',d<0?'‹':'›',()=>{
+ [group[i],group[j]]=[group[j],group[i]];
+ pref.order=group.concat((pref.order||[]).filter(id=>!group.includes(id)));persist()
+ }).disabled=j<0||j>=group.length||!!query||!['Tümü','Favoriler'].includes(filter)}
+ control(hidden?'Göster':'Gizle',hidden?'Göster':'Gizle',()=>{pref.hidden=hidden?pref.hidden.filter(id=>id!==a.id):pref.hidden.concat(a.id);if(!hidden)pref.fav=pref.fav.filter(id=>id!==a.id);persist()})
+ }
+ box.scrollTop=old
+ }
+ search.oninput=render;render()
+}
+function shelf(){
+ const rail=$('rail'),dots=$('dots');if(!rail||!rail.clientWidth)return;
+ const list=keys(),n=Math.max(2,Math.min(6,Math.floor(rail.clientWidth/99))),total=Math.ceil(list.length/n);
+ let current=Math.floor(Math.max(0,list.findIndex(a=>a.id===firstKey))/n);
+ rail.replaceChildren();dots.replaceChildren();rail.style.setProperty('--n',n);
+ if(!total)button(rail,'Kısayol seç',customize);
+ function move(i,smooth=true){i=Math.max(0,Math.min(total-1,i));rail.scrollTo({left:i*rail.clientWidth,behavior:smooth?'smooth':'auto'})}
+ for(let i=0;i<total;i++){
+ const group=el('div',rail,'group');group.setAttribute('aria-label','Sayfa '+(i+1));
+ for(const a of list.slice(i*n,i*n+n)){
+ const b=drawKey(button(group,'',a.run,'short'),a.key);el('span',b,'',a.name);b.title=a.name;b.dataset.key=a.id
+ }
+ if(total>1)button(dots,'',()=>move(i),'dot').setAttribute('aria-label','Sayfa '+(i+1))
+ }
+ function sync(){current=Math.round(rail.scrollLeft/Math.max(1,rail.clientWidth));firstKey=list[n*current]?.id||'';
+ Array.from(dots.children).forEach((b,i)=>{b.classList.toggle('on',i===current);b.setAttribute('aria-current',i===current?'page':'false');b.hidden=total>7&&Math.abs(i-Math.min(total-4,Math.max(3,current)))>3})}
+ rail.onscroll=sync;move(current,false);sync();
+ let last=-Infinity;
+ rail.onwheel=e=>{if(total>1&&Math.abs(e.deltaY)>Math.abs(e.deltaX)&&!e.ctrlKey){e.preventDefault();if(performance.now()-last>330){move(current+Math.sign(e.deltaY));last=performance.now()}}};
+ rail.onkeydown=e=>{if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();const all=Array.from(rail.querySelectorAll('button')),idx=all.indexOf(e.target)+(e.key==='ArrowRight'?1:-1);if(all[idx]){all[idx].focus({preventScroll:true});move(Math.floor(idx/n))}}}
+}
+function home(){
+ clock(el('div',view,'hero'));let r=el('div',view,'shelf'),rail=el('div',r,'rail');rail.id='rail';
+ let start=0,left=0,drag=false,mouse=false;
+ rail.onpointerdown=e=>{start=e.clientX;left=rail.scrollLeft;drag=false;mouse=e.pointerType==='mouse'&&e.button===0};
+ rail.onpointermove=e=>{if(!mouse||!e.buttons)return;const delta=e.clientX-start;if(Math.abs(delta)>8&&!drag){drag=true;rail.setPointerCapture(e.pointerId);rail.style.scrollSnapType='none'}if(drag)rail.scrollLeft=left-delta};
+ rail.onpointercancel=rail.onpointerup=e=>{if(mouse&&drag){rail.style.scrollSnapType='';let dx=start-e.clientX;let step=Math.abs(dx)>rail.clientWidth*.14?Math.sign(dx):0;rail.scrollTo({left:left+step*rail.clientWidth,behavior:'smooth'})}mouse=false};
+ rail.addEventListener('click',e=>{if(drag&&e.detail)e.stopImmediatePropagation();drag=false},true);
+ rail.ontouchmove=e=>{if(Math.abs(e.touches[0].clientX-start)>9)drag=true};
+ const b=drawKey(button(r,'',()=>go('library'),'short launch'),'launch');el('span',b,'','Oyun aç');
+ el('div',view,'dots').id='dots';shelf();
+ if(window.ResizeObserver){let w=rail.clientWidth;railObserver=new ResizeObserver(()=>{if(rail.clientWidth!==w){w=rail.clientWidth;shelf()}});railObserver.observe(rail)}
+ r=el('div',view,'line strip');slider(r,'ses',state.vol,volume).id='mainVol';if(state.bright>=0)slider(r,'gunes',state.bright,level=>tool('set_brightness',{level},true));
+ let tools=el('div',r,'line miniTools');
+ icon(button(tools,'',()=>tool('mic_mute'),'plain'),'mikrofon').setAttribute('aria-label','Mikrofon');
+ icon(button(tools,'',mix,'plain'),'ayar').setAttribute('aria-label','Ses mikseri');
+ const all=drawKey(button(tools,'',()=>catalog(),'plain browse'),'all');el('span',all,'','Tümü');all.setAttribute('aria-label','Tüm kısayollar')
+}
 async function mix(){let p=popup('Ses mikseri');p.style.display='block';slider(p,'ses',state.vol,volume);for(let a of (await api('apps')).apps||[])slider(p,a.Name,a.Vol,level=>api('app-volume',{id:a.Id,level}))}
 function genre(){let p=popup('Müzik tarzı');for(const [genre,label] of Object.entries(genres))button(p,label,()=>{sheet.close();return tool('play_music',{genre})});button(p,'Siyah / Krem',()=>theme(!pref.cream),'primary')}
 function controls(p){for(let [command,key] of [['previous','onceki'],['play_pause','oynat'],['next','sonraki']]){let b=icon(button(p,'',()=>tool('media',{command},true)),key);b.setAttribute('aria-label',command);if(command==='play_pause')b.className='play'}}
@@ -65,7 +193,7 @@ async function cover(o,e){try{const blob=await api('oyun/kapak?id='+encodeURICom
 async function listGames(refresh=false){games=(await api('oyunlar'+(refresh?'?yenile=1':''))).list||[];if(page==='library')library()}
 function library(){clearImages();view.replaceChildren();let r=el('div',view,'row');el('h1',r,'','Oyunlarım');button(r,'Yenile',()=>listGames(true));const g=el('div',view,'grid');if(!games.length)el('p',g,'','Oyun bulunamazsa Yenile ile yeniden tara.');for(const o of games){const b=button(g,'',async()=>{b.disabled=true;try{await tool('oyun_ac',{id:o.id});active=o;go('game')}finally{b.disabled=false}},'cover');el('b',b,'',o.ad);el('small',b,'','▶ Başlat');cover(o,b)}}
 function game(){const h=el('div',view,'banner');h.id='banner';el('small',h,'','OYUN MODU');el('h1',h).id='name';el('strong',h).id='fps';el('span',h,'',' FPS');if(active)cover(active,h);let r=el('div',view,'stats');for(const [k,t] of Object.entries({cpu:'CPU',gpu:'GPU',temp:'GPU sıcaklığı',ram:'RAM'})){let a=el('div',r,'metric');el('small',a,'',t);el('b',a).id=k}
-const dock=el('div',view,'dock');button(dock,'Oyun aç',()=>go('library'));button(dock,'Müzik',genre);controls(dock);button(dock,'Mikser',mix);button(dock,'Mikrofon',()=>tool('mic_mute'));button(dock,'Kısayollar',()=>{const p=popup('Kısayollar');keys().forEach(a=>button(p,a.name,()=>{sheet.close();return a.run()}))});button(view,'FPS ölçüm izni iste',async()=>notice((await api('fps-izin',{})).mesaj)).id='allow';stats();drawMedia()}
+const dock=el('div',view,'dock');button(dock,'Oyun aç',()=>go('library'));button(dock,'Müzik',genre);controls(dock);button(dock,'Mikser',mix);button(dock,'Mikrofon',()=>tool('mic_mute'));button(dock,'Kısayollar',()=>catalog());button(view,'FPS ölçüm izni iste',async()=>notice((await api('fps-izin',{})).mesaj)).id='allow';stats();drawMedia()}
 function stats(){if(!$('fps'))return;const g=pc.gpu,f=pc.fps;$('name').textContent=f?.uygulama||active?.ad||'Oyun bekleniyor';$('fps').textContent=f?.deger!=null?Math.round(f.deger):'—';$('allow').hidden=!['yok','oturum'].includes(pc.fpsIzin);
 for(const [k,v,u] of [['cpu',pc.cpu,'%'],['gpu',g?.kullanim,'%'],['temp',g?.sicaklik,'°C'],['ram',pc.ram,'%']])$(k).textContent=v==null?'—':Math.round(v)+u}
 function autoGame(){if(pc.fps?.oyun){miss=0;seen++;if(seen>=3&&!following&&(page==='game'||(page==='home'&&pref.auto&&!sheet.open))){following=true;let name=String(pc.fps.uygulama||'').toLowerCase().replace(/\.exe$/,'').replace(/[^a-z0-9]/g,'');let match=games.find(x=>name.length>2&&x.ad.toLowerCase().replace(/[^a-z0-9]/g,'').includes(name));active=match||active;if(page==='home')go('game');else if(match)cover(match,$('banner'))}}else{seen=0;if(following&&++miss>=5){following=false;active=null;if(page==='game'&&!sheet.open)go('home')}}}
@@ -84,7 +212,7 @@ function settings(){el('h1',view,'','Ayarlar');function row(t){let r=el('div',vi
 button(row('Tüm ekranların teması'),pref.cream?'Krem':'Siyah',()=>theme(!pref.cream)).id='tone';button(row('Saat yazı tipi'),'Seç',fontMenu);
 for(let [k,t] of [['auto','Oyun açıldığında otomatik geç'],['seconds','Saatte saniyeleri göster']]){let n=el('input',row(t));n.type='checkbox';n.checked=pref[k];n.onchange=()=>{pref[k]=n.checked;save('onyx',pref)}}
 button(row('Kısayollar'),'Düzenle',customize);button(row('PC bağlantısı'),'Bağlantıyı kes',reset);el('p',view,'','RAHA Onyx · '+(state.host||'PC'))}
-function go(k){if(sheet.open)sheet.close();if(page==='screen'){let img=view.querySelector('img');if(img)img.removeAttribute('src');api('ekran/birak',{}).catch(()=>{})}if(['home','game','settings','more','pad'].includes(page)&&page!==k)back=page;
+function go(k){railObserver?.disconnect();if(sheet.open)sheet.close();if(page==='screen'){let img=view.querySelector('img');if(img)img.removeAttribute('src');api('ekran/birak',{}).catch(()=>{})}if(['home','game','settings','more','pad'].includes(page)&&page!==k)back=page;
 seq++;clearImages();cancelAnimationFrame(sceneFrame);if(hold===Infinity)hold=0;page=k;view.replaceChildren();view.scrollTop=0;$('app').classList.toggle('full',['music','scene','clock','screen'].includes(k));$('tabs').replaceChildren();
 for(let [id,[label,symbol]] of Object.entries(tabs)){let b=icon(button($('tabs'),'',()=>go(id),id===k?'on':''),symbol);el('span',b,'',label)}
 if(k==='clock'){let p=el('div',view,'face');clock(p);top(p,fontMenu)}else if(k==='screen')screen().catch(fail);else ({home,music,library,game,settings,scene,more,pad})[k]();
@@ -98,5 +226,5 @@ async function connect(){try{state=await api('state');save('pin',pin);$('login')
 $('login').onsubmit=e=>{e.preventDefault();pin=$('code').value.trim();connect()};if(app?.changeServer){$('server').hidden=false;$('server').onclick=()=>app.changeServer()}
 window.rahaKisayol=k=>{if(!pin)return;if(k==='raha')go('clock');if(['previous','play_pause','next'].includes(k))tool('media',{command:k}).catch(fail)};
 window.rahaIndirildi=(id,ok,msg)=>notice(msg||(ok?'İndirildi':'İndirilemedi'));
-window.addEventListener('resize',shelf);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setInterval(tick,1000);setInterval(poll,2200);window.__rahaOk=true;if(pin)connect()
+if(!window.ResizeObserver)window.addEventListener('resize',shelf);document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});setInterval(tick,1000);setInterval(poll,2200);window.__rahaOk=true;if(pin)connect()
 })();
