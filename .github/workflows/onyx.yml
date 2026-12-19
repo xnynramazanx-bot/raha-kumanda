@@ -47,6 +47,46 @@ jobs:
           EditSource server.js
           $k = (Resolve-Path kurulum/derle.ps1).Path
           [IO.File]::WriteAllText($k,[IO.File]::ReadAllText($k).Replace('RAHA Kumanda','RAHA Onyx'),(New-Object Text.UTF8Encoding($true)))
+          & .\exe\derle.ps1
+          New-Item -ItemType Directory -Force araclar
+          $rel = Invoke-RestMethod 'https://api.github.com/repos/GameTechDev/PresentMon/releases/latest'
+          $a = $rel.assets | Where-Object { $_.name -match '^PresentMon[^/]*-x64.exe
+          if ($LASTEXITCODE) { throw 'Helper' }
+          & .\android\derle.ps1
+          & "$sdk\build-tools\34.0.0\apksigner.bat" verify --verbose RAHA-Kumanda.apk
+          if ($LASTEXITCODE) { throw 'APK' }
+          & .\kurulum\derle.ps1
+          New-Item -ItemType Directory dist
+          Copy-Item 'RAHA Onyx Kurulum.exe' dist/RAHA-Onyx-Setup.exe
+          Copy-Item RAHA-Kumanda.apk dist/RAHA-Onyx.apk
+          Get-FileHash dist/* -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('public/onyx.js') != ''
+        with:
+          name: RAHA-Onyx-Windows-Android
+          path: dist/*
+          if-no-files-found: error
+ } | Select-Object -First 1
+          $rel.assets.name
+          if (!$a -or $a.digest -notmatch '^sha256:[a-f0-9]{64}
+          if ($LASTEXITCODE) { throw 'Helper' }
+          & .\android\derle.ps1
+          & "$sdk\build-tools\34.0.0\apksigner.bat" verify --verbose RAHA-Kumanda.apk
+          if ($LASTEXITCODE) { throw 'APK' }
+          & .\kurulum\derle.ps1
+          New-Item -ItemType Directory dist
+          Copy-Item 'RAHA Onyx Kurulum.exe' dist/RAHA-Onyx-Setup.exe
+          Copy-Item RAHA-Kumanda.apk dist/RAHA-Onyx.apk
+          Get-FileHash dist/* -Algorithm SHA256
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('public/onyx.js') != ''
+        with:
+          name: RAHA-Onyx-Windows-Android
+          path: dist/*
+          if-no-files-found: error
+) {throw 'PresentMon release missing'}
+          Invoke-WebRequest -UseBasicParsing $a.browser_download_url -OutFile araclar/PresentMon.exe
+          if ("sha256:$((Get-FileHash araclar/PresentMon.exe).Hash)" -ne $a.digest) { throw 'PresentMon hash mismatch' }
           & .\exe\yardimci-derle.bat
           if ($LASTEXITCODE) { throw 'Helper' }
           & .\android\derle.ps1
