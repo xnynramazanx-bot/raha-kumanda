@@ -2,7 +2,7 @@ name: Onyx Windows Android
 on:
   push:
     branches: [onyx-build-20261219]
-    paths: ['public/onyx.js', '.github/workflows/onyx.yml', 'onyx-build.ps1']
+    paths: ['public/onyx.js', 'public/onyx.css', 'onyx-test.cjs', '.github/workflows/onyx.yml', 'onyx-build.ps1']
 permissions:
   contents: read
 jobs:
@@ -30,6 +30,11 @@ jobs:
           if ($LASTEXITCODE) { throw 'UI tests' }
           node --check server.js
           if ($LASTEXITCODE) { throw 'Server' }
+      - name: Package binaries only on explicit package commits
+        if: contains(github.event.head_commit.message, '[package]')
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
           if (!(Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup --version=6.4.3 -y --no-progress }
           $sdk = $env:ANDROID_HOME
           & "$sdk\cmdline-tools\latest\bin\sdkmanager.bat" "build-tools;34.0.0" "platforms;android-34"
@@ -83,7 +88,7 @@ jobs:
           Write-Host "Onyx installation verified"
 
       - uses: actions/upload-artifact@v4
-        if: hashFiles('public/onyx.js') != ''
+        if: contains(github.event.head_commit.message, '[package]')
         with:
           name: RAHA-Onyx-Windows-Android
           path: dist/*
