@@ -20,6 +20,19 @@ jobs:
         with:
           java-version: '17'
           distribution: temurin
+      - name: Check Onyx update in temporary installation
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = Join-Path $env:RUNNER_TEMP 'Test RAHA Onyx'
+          New-Item -ItemType Directory -Path "$dir\public","$dir\node" -Force
+          Copy-Item (Get-Command node.exe).Source "$dir\node\node.exe"
+          New-Item -ItemType File -Path "$dir\RAHA Onyx.exe","$dir\server.js","$dir\public\onyx.js","$dir\public\onyx.css"
+          $script = Join-Path $env:RUNNER_TEMP 'test-update.ps1'
+          Invoke-WebRequest -UseBasicParsing 'https://raw.githubusercontent.com/xnynramazanx-bot/raha-kumanda/2e58c2b086856ff3dda9d9a5be01bb2e368d8bf7/onyx-update.ps1' -OutFile $script
+          Write-Host "Updater SHA256 $((Get-FileHash $script).Hash)"
+          & $script -TestFolder $dir
+          if (!(Select-String -SimpleMatch 'httpsPort: 8543' -Path "$dir\server.js")) {throw 'Port'}
       - name: Onyx build
         shell: powershell
         run: |
