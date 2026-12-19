@@ -40,11 +40,12 @@ jobs:
           function EditSource($path) {
             $p = (Resolve-Path -LiteralPath $path).Path
             $s = [IO.File]::ReadAllText($p)
-            $s = $s.Replace('com.noyan.rahakumanda','com.noyan.rahaonyx').Replace('RAHA Kumanda','RAHA Onyx').Replace('RAHA_Kumanda_Tepsi','RAHA_Onyx_Tepsi').Replace('AppId=RAHAKumanda','AppId=RAHAOnyx')
+            $s = $s.Replace('com.noyan.rahakumanda','com.noyan.rahaonyx').Replace('RAHA Kumanda','RAHA Onyx').Replace('RAHA_Kumanda_Tepsi','RAHA_Onyx_Tepsi').Replace('RAHAKumanda','RAHAOnyx').Replace('RAHA_Kumanda.vbs','RAHA_Onyx.vbs').Replace('RAHA_FPS','RAHA_ONYX_FPS').Replace('8443','8543').Replace('httpPort: 8080','httpPort: 8180')
             [IO.File]::WriteAllText($p,$s,(New-Object Text.UTF8Encoding($false)))
           }
           Get-ChildItem android/src,android/res -Recurse -File -Include *.java,*.xml | ForEach-Object { EditSource $_.FullName }
           EditSource android/AndroidManifest.xml
+          EditSource android/assets/baglan.html
           EditSource exe/tepsi.cs
           EditSource kurulum/raha.iss
           EditSource server.js
@@ -70,6 +71,17 @@ jobs:
           & "$sdk\build-tools\34.0.0\aapt.exe" dump badging dist/RAHA-Onyx.apk | Select-String '^package:|^application-label:'
           if ($LASTEXITCODE) { throw 'Manifest verification' }
           Get-FileHash dist/* -Algorithm SHA256 | Format-List
+          $testRoot = Join-Path $env:RUNNER_TEMP 'OnyxVerify'
+          $installer = Start-Process -FilePath (Resolve-Path dist/RAHA-Onyx-Setup.exe).Path -ArgumentList @('/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',('/DIR="' + $testRoot + '"')) -PassThru -Wait -WindowStyle Hidden
+          if ($installer.ExitCode -ne 0) {throw 'Installation failed'}
+          foreach ($path in 'RAHA Onyx.exe','node/node.exe','public/index.html','public/onyx.js','public/onyx.css','araclar/PresentMon.exe','yardimci.exe','server.js') {
+            if (!(Test-Path -LiteralPath (Join-Path $testRoot $path))) {throw "Missing file $path"}
+          }
+          foreach ($path in 'public/index.html','public/onyx.js','public/onyx.css','server.js') {
+            if ((Get-FileHash $path).Hash -ne (Get-FileHash (Join-Path $testRoot $path)).Hash) {throw "Install mismatch $path"}
+          }
+          Write-Host "Onyx installation verified"
+
       - uses: actions/upload-artifact@v4
         if: hashFiles('public/onyx.js') != ''
         with:
